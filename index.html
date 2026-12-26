@@ -1,0 +1,2080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sunny Leaf Spell Bee Competition</title>
+  <!-- Load Google Font: Fredoka & Nunito for a friendly, readable child-friendly game look -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'Nunito', 'sans-serif'],
+            body: ['Nunito', 'sans-serif'],
+          },
+          colors: {
+            leaf: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              200: '#bbf7d0',
+              400: '#4ade80',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+            },
+            tangerine: {
+              50: '#fff7ed',
+              100: '#ffedd5',
+              200: '#fed7aa',
+              400: '#fb923c',
+              500: '#f97316',
+              600: '#ea580c',
+              700: '#c2410c',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom Child-Friendly Game Styles & Animations */
+    body {
+      font-family: 'Nunito', sans-serif;
+      background-color: #f6fdf7;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(34, 197, 94, 0.12) 0%, transparent 28%),
+        radial-gradient(circle at 88% 14%, rgba(249, 115, 22, 0.14) 0%, transparent 30%),
+        radial-gradient(circle at 82% 85%, rgba(74, 222, 128, 0.12) 0%, transparent 32%),
+        radial-gradient(circle at 18% 88%, rgba(251, 146, 60, 0.12) 0%, transparent 28%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-game {
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+    }
+
+    /* Tactile 3D game buttons */
+    .btn-3d-green {
+      background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+      box-shadow: 0 5px 0 #15803d, 0 8px 16px rgba(22, 163, 74, 0.25);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-3d-green:hover:not(:disabled) {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 0 #15803d, 0 10px 20px rgba(22, 163, 74, 0.3);
+    }
+    .btn-3d-green:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #15803d, 0 3px 8px rgba(22, 163, 74, 0.2);
+    }
+
+    .btn-3d-orange {
+      background: linear-gradient(180deg, #fb923c 0%, #f97316 100%);
+      box-shadow: 0 5px 0 #c2410c, 0 8px 16px rgba(249, 115, 22, 0.25);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-3d-orange:hover:not(:disabled) {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 0 #c2410c, 0 10px 20px rgba(249, 115, 22, 0.3);
+    }
+    .btn-3d-orange:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #c2410c, 0 3px 8px rgba(249, 115, 22, 0.2);
+    }
+
+    .btn-3d-soft {
+      background: #ffffff;
+      border: 2px solid #bbf7d0;
+      box-shadow: 0 4px 0 #bbf7d0;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+    }
+    .btn-3d-soft:hover:not(:disabled) {
+      background-color: #f0fdf4;
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 #86efac;
+    }
+    .btn-3d-soft:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #86efac;
+    }
+
+    @keyframes urgentPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+    .animate-urgent {
+      animation: urgentPulse 0.65s infinite ease-in-out;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop-in {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+
+    /* Confetti canvas overlay */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-tangerine-200 selection:text-tangerine-900">
+  <!-- Confetti Layer -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+    <!-- Top Header & Live Scoreboard -->
+    <header class="bg-white/95 backdrop-blur rounded-3xl border-2 border-leaf-200 shadow-lg p-3.5 sm:p-5 mb-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand / Bee Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-tangerine-400 to-tangerine-600 flex items-center justify-center text-2xl sm:text-3xl shadow-md border-2 border-tangerine-200 animate-float">
+            🐝
+          </div>
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-leaf-100 text-leaf-700 text-xs font-extrabold uppercase tracking-wider mb-0.5">
+              <span>🌿</span> Spell Bee Arena
+            </div>
+            <h1 class="font-game text-xl sm:text-2xl md:text-3xl font-bold text-slate-800 leading-tight">
+              Sunny Leaf <span class="text-tangerine-600">Spell Bee</span>
+            </h1>
+          </div>
+        </div>
+
+        <!-- Audio & Mode Controls -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <button
+            id="muteBtn"
+            type="button"
+            onclick="toggleMute()"
+            class="btn-3d-soft rounded-2xl px-3.5 py-2 text-sm font-extrabold text-leaf-700 flex items-center gap-1.5 cursor-pointer"
+            title="Toggle Sound Effects & Voice"
+            aria-label="Toggle Sound Effects and Voice"
+          >
+            <span id="muteIcon">🔊</span>
+            <span id="muteLabel" class="hidden sm:inline">Sound On</span>
+          </button>
+
+          <button
+            id="particlesBtn"
+            type="button"
+            onclick="toggleParticles()"
+            class="btn-3d-soft rounded-2xl px-3.5 py-2 text-sm font-extrabold text-leaf-700 flex items-center gap-1.5 cursor-pointer"
+            title="Toggle Particle Effects"
+            aria-label="Toggle Particle Effects"
+          >
+            <span id="particlesIcon">✨</span>
+            <span id="particlesLabel" class="hidden sm:inline">Particles On</span>
+          </button>
+
+          <button
+            id="historyBtn"
+            type="button"
+            onclick="toggleHistoryModal(true)"
+            class="btn-3d-soft rounded-2xl px-3.5 py-2 text-sm font-extrabold text-leaf-700 flex items-center gap-1.5 cursor-pointer"
+            title="View Previous Rounds"
+            aria-label="View Previous Rounds"
+          >
+            <span>📜</span>
+            <span class="hidden sm:inline">History</span>
+          </button>
+
+          <button
+            id="homeBtn"
+            type="button"
+            onclick="returnToLobby()"
+            class="btn-3d-soft rounded-2xl px-3.5 py-2 text-sm font-extrabold text-tangerine-600 border-tangerine-200 flex items-center gap-1.5 cursor-pointer"
+            title="Change Round Mode or Word Bank"
+          >
+            <span>🏠</span>
+            <span class="hidden sm:inline">Modes</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Stats Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mt-4 pt-4 border-t-2 border-leaf-100">
+        <div class="bg-leaf-50 border-2 border-leaf-200 rounded-2xl px-3 py-2 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-leaf-700">Total Score</div>
+            <div id="totalScoreDisplay" class="font-game text-xl sm:text-2xl font-bold text-leaf-700">0</div>
+          </div>
+          <span class="text-2xl">🏆</span>
+        </div>
+
+        <div class="bg-tangerine-50 border-2 border-tangerine-200 rounded-2xl px-3 py-2 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-tangerine-700">Streak</div>
+            <div id="streakDisplay" class="font-game text-xl sm:text-2xl font-bold text-tangerine-600">0 🔥</div>
+          </div>
+          <span class="text-xs font-extrabold bg-tangerine-200/80 text-tangerine-800 px-2 py-0.5 rounded-full">
+            Best: <span id="bestStreakDisplay">0</span>
+          </span>
+        </div>
+
+        <div class="bg-leaf-50 border-2 border-leaf-200 rounded-2xl px-3 py-2 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-leaf-700">Accurate Words</div>
+            <div id="accuracyCountDisplay" class="font-game text-xl sm:text-2xl font-bold text-leaf-700">0/0</div>
+          </div>
+          <span class="text-2xl">⭐</span>
+        </div>
+
+        <div class="bg-tangerine-50 border-2 border-tangerine-200 rounded-2xl px-3 py-2 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-tangerine-700">Round Progress</div>
+            <div id="roundProgressDisplay" class="font-game text-xl sm:text-2xl font-bold text-tangerine-600">Ready</div>
+          </div>
+          <span class="text-2xl">🎯</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Stage -->
+    <main id="appStage">
+      <!-- LOBBY / START SCREEN -->
+      <section id="lobbyScreen" class="bg-white rounded-3xl border-2 border-leaf-200 shadow-xl p-5 sm:p-8 animate-pop-in">
+        <div class="text-center max-w-2xl mx-auto">
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-tangerine-100 text-tangerine-700 font-extrabold text-sm mb-3">
+            <span>⏱️</span> 15 Seconds Per Word • Speed + Accuracy + Streaks!
+          </div>
+          <h2 class="font-game text-2xl sm:text-4xl font-bold text-slate-800 mb-2">
+            Ready to Buzz to Victory?
+          </h2>
+          <p class="text-slate-600 font-semibold text-sm sm:text-base mb-6">
+            Listen closely to each word, beat the <span class="text-tangerine-600 font-extrabold">15-second timer</span>, and submit your spelling! Earn extra marks for quick answers and hot streaks.
+          </p>
+
+          <!-- Round Length / Game Mode Selector -->
+          <div class="mb-6">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-leaf-700 mb-2.5">
+              Choose Your Challenge Mode
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
+              <button
+                type="button"
+                data-mode="10"
+                onclick="selectMode(10)"
+                class="mode-card rounded-2xl p-3.5 border-2 border-leaf-500 bg-leaf-50 cursor-pointer transition-all"
+              >
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-game text-lg font-bold text-leaf-800">10-Word Sprint</span>
+                  <span class="text-xl">⚡</span>
+                </div>
+                <p class="text-xs font-bold text-slate-600">Quick, super-fun burst! Great for warming up.</p>
+              </button>
+
+              <button
+                type="button"
+                data-mode="15"
+                onclick="selectMode(15)"
+                class="mode-card rounded-2xl p-3.5 border-2 border-leaf-200 bg-white hover:border-leaf-400 cursor-pointer transition-all"
+              >
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-game text-lg font-bold text-slate-800">15-Word Cup</span>
+                  <span class="text-xl">🏅</span>
+                </div>
+                <p class="text-xs font-bold text-slate-600">Classic Spell Bee tournament round.</p>
+              </button>
+
+              <button
+                type="button"
+                data-mode="endless"
+                onclick="selectMode('endless')"
+                class="mode-card rounded-2xl p-3.5 border-2 border-leaf-200 bg-white hover:border-leaf-400 cursor-pointer transition-all"
+              >
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-game text-lg font-bold text-slate-800">Endless Bee</span>
+                  <span class="text-xl">♾️</span>
+                </div>
+                <p class="text-xs font-bold text-slate-600">Keep spelling words and stacking high scores!</p>
+              </button>
+            </div>
+          </div>
+
+          <!-- Helpful Options -->
+          <div class="flex flex-wrap items-center justify-center gap-4 mb-7 bg-leaf-50/80 border border-leaf-200 rounded-2xl p-3.5 text-sm font-bold text-slate-700">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="autoSpeakToggle" type="checkbox" checked class="w-4 h-4 accent-leaf-600 rounded cursor-pointer" />
+              <span>Auto-speak word on start</span>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="showHintToggle" type="checkbox" class="w-4 h-4 accent-tangerine-500 rounded cursor-pointer" />
+              <span>Show helpful clue / syllables</span>
+            </label>
+            <div class="inline-flex items-center gap-2 select-none">
+              <span>🎙️ Voice:</span>
+              <select
+                id="voiceSelect"
+                disabled
+                class="rounded-xl border-2 border-leaf-200 bg-leaf-50 px-2.5 py-1 text-xs sm:text-sm font-extrabold text-leaf-800 outline-none cursor-not-allowed opacity-90"
+              >
+                <option value="Achird" selected>Achird (Cheerful Friend)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Primary Lobby Actions -->
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mb-2">
+            <button
+              type="button"
+              onclick="startCompetition()"
+              class="btn-3d-green w-full sm:w-auto rounded-2xl px-8 py-4 font-game text-xl font-bold text-white flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>Start Spell Bee!</span>
+              <span>🐝</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="toggleWordBankModal(true)"
+              class="btn-3d-soft w-full sm:w-auto rounded-2xl px-6 py-4 font-game text-lg font-bold text-leaf-700 flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>📖 View Word Bank (<span id="wordBankCountLabel">50</span>)</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACTIVE GAME SCREEN (Hidden until Start Spell Bee is clicked) -->
+      <section id="gameScreen" class="hidden bg-white rounded-3xl border-2 border-leaf-200 shadow-xl p-5 sm:p-8 animate-pop-in">
+        <!-- Word Number, Streak & Timer Header -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2.5">
+            <span class="px-3.5 py-1.5 rounded-2xl bg-leaf-100 border-2 border-leaf-200 text-leaf-800 font-game text-sm sm:text-base font-bold">
+              Word #<span id="currentWordNumber">1</span>
+            </span>
+            <span id="streakBadgePill" class="hidden px-3 py-1 rounded-full bg-tangerine-100 border border-tangerine-300 text-tangerine-700 font-extrabold text-xs">
+              🔥 <span id="inlineStreakCount">0</span> Streak!
+            </span>
+          </div>
+
+          <div
+            id="timerBox"
+            class="px-4 py-1.5 rounded-2xl bg-leaf-100 border-2 border-leaf-300 text-leaf-800 font-game text-lg sm:text-xl font-bold flex items-center gap-1.5 transition-colors"
+          >
+            <span>⏱️</span>
+            <span><span id="timerSeconds">15</span>s</span>
+          </div>
+        </div>
+
+        <!-- Timer Progress Bar -->
+        <div class="w-full h-3 bg-leaf-100 rounded-full overflow-hidden mb-5 border border-leaf-200">
+          <div
+            id="timerBarFill"
+            class="h-full bg-gradient-to-r from-leaf-500 to-tangerine-500 transition-all duration-300 rounded-full"
+            style="width: 100%;"
+          ></div>
+        </div>
+
+        <!-- Time Up Alert Banner -->
+        <div id="timeUpBanner" class="hidden mb-4 rounded-2xl bg-tangerine-100 border-2 border-tangerine-400 text-tangerine-800 font-game text-center py-2.5 px-4 text-sm sm:text-base font-bold">
+          ⏰ Time's up! Let's check your spelling.
+        </div>
+
+        <div>
+          <!-- Listen & Hint Controls -->
+          <div class="bg-gradient-to-br from-leaf-50 via-white to-tangerine-50/60 border-2 border-leaf-200 rounded-3xl p-4 sm:p-6 text-center mb-5">
+            <div class="text-xs font-extrabold uppercase tracking-widest text-slate-500 mb-3">
+              Listen Carefully &amp; Spell It Out
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+              <button
+                type="button"
+                onclick="speakCurrentWord(1.0)"
+                class="btn-3d-orange rounded-2xl px-5 py-3 font-game text-base sm:text-lg font-bold text-white flex items-center gap-2 cursor-pointer"
+              >
+                <span>🔊</span>
+                <span>Say Word</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="speakCurrentWord(0.72)"
+                class="btn-3d-soft rounded-2xl px-4 py-3 font-extrabold text-sm text-leaf-700 flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>🐢</span>
+                <span>Say Slowly</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="toggleHintVisibility()"
+                class="btn-3d-soft rounded-2xl px-4 py-3 font-extrabold text-sm text-tangerine-700 border-tangerine-200 flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>💡</span>
+                <span id="hintBtnText">Show Clue</span>
+              </button>
+            </div>
+
+            <!-- Optional Clue Box -->
+            <div id="clueBox" class="hidden mt-4 max-w-xl mx-auto bg-white border-2 border-tangerine-200 rounded-2xl p-3 text-left animate-pop-in">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-tangerine-700 uppercase mb-1">
+                <span>💡 Helpful Clue</span>
+                <span>Letters: <span id="clueLength">0</span> • Syllables: <span id="clueSyllables">-</span></span>
+              </div>
+              <p id="clueText" class="text-sm font-bold text-slate-700"></p>
+            </div>
+
+            <!-- Spoken Word Status / Visual Aid if TTS isn't supported -->
+            <p id="speechStatus" class="mt-3 text-xs font-bold text-slate-500 min-h-[1rem]"></p>
+          </div>
+
+          <!-- Spelling Form (Mandatory Submission) -->
+          <form id="spellingForm" onsubmit="handleSubmitAnswer(event)" class="space-y-4">
+            <div>
+              <label for="spellingInput" class="block text-sm font-extrabold text-slate-700 mb-1.5">
+                Type your spelling here (or tap the mic to spell aloud):
+              </label>
+              <div class="flex items-stretch gap-2">
+                <input
+                  id="spellingInput"
+                  type="text"
+                  autocomplete="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  placeholder="Type or spell aloud..."
+                  class="flex-1 min-w-0 rounded-2xl border-2 border-leaf-300 focus:border-tangerine-500 focus:ring-4 focus:ring-tangerine-100 outline-none px-4 py-3.5 sm:py-4 font-game text-xl sm:text-2xl text-slate-800 bg-white transition-all"
+                />
+                <button
+                  id="micListenBtn"
+                  type="button"
+                  onclick="toggleLetterListening()"
+                  class="btn-3d-soft shrink-0 rounded-2xl px-4 sm:px-5 font-game text-sm sm:text-base font-bold text-leaf-700 flex items-center justify-center gap-1.5 cursor-pointer"
+                  title="Listen in real time for spoken letters"
+                >
+                  <span id="micIcon">🎙️</span>
+                  <span id="micLabel" class="hidden sm:inline">Speak</span>
+                </button>
+              </div>
+              <p id="micStatusText" class="hidden mt-1.5 text-xs font-extrabold text-leaf-700"></p>
+              <p id="inputValidationMsg" class="hidden mt-1.5 text-xs sm:text-sm font-extrabold text-tangerine-700"></p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <button
+                id="submitAnswerBtn"
+                type="submit"
+                class="btn-3d-green flex-1 rounded-2xl px-6 py-4 font-game text-lg sm:text-xl font-bold text-white flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span>Submit Spelling</span>
+                <span>✅</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="finishRoundEarly()"
+                class="btn-3d-soft rounded-2xl px-4 py-4 font-extrabold text-sm text-slate-600 flex items-center justify-center gap-1.5 cursor-pointer"
+                title="Finish and see your round summary"
+              >
+                <span>🏁</span>
+                <span>Finish Round</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Grading & Marks Feedback Card (Shown right after submitting) -->
+          <div id="feedbackCard" class="hidden mt-6 rounded-3xl border-2 p-4 sm:p-6 animate-pop-in">
+            <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+              <div class="flex items-center gap-3">
+                <div id="feedbackEmoji" class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl font-bold">
+                  🎉
+                </div>
+                <div>
+                  <h3 id="feedbackTitle" class="font-game text-xl sm:text-2xl font-bold"></h3>
+                  <p id="feedbackSubtitle" class="text-xs sm:text-sm font-bold text-slate-600"></p>
+                </div>
+              </div>
+
+              <!-- Marks Breakdown Pill -->
+              <div class="bg-white/90 border-2 border-slate-200 rounded-2xl px-3.5 py-2 text-right">
+                <div class="text-[11px] font-extrabold uppercase text-slate-500">Marks Earned</div>
+                <div id="marksEarnedDisplay" class="font-game text-2xl font-bold text-leaf-700">+0 pts</div>
+                <div id="marksBreakdownText" class="text-[11px] font-bold text-slate-600"></div>
+              </div>
+            </div>
+
+            <!-- Letter-by-Letter Comparison -->
+            <div class="bg-white/90 rounded-2xl p-3.5 border border-slate-200 mb-4">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
+                Spelling Check
+              </div>
+              <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-bold">
+                <div>
+                  <span class="text-slate-500">Your Answer:</span>
+                  <span id="submittedWordDisplay" class="ml-1 font-game text-base"></span>
+                </div>
+                <div>
+                  <span class="text-slate-500">Target Word:</span>
+                  <span id="targetWordDisplay" class="ml-1 font-game text-base text-leaf-700"></span>
+                </div>
+                <div>
+                  <span class="text-slate-500">Accuracy:</span>
+                  <span id="accuracyPctDisplay" class="ml-1 font-extrabold text-tangerine-700"></span>
+                </div>
+              </div>
+
+              <!-- Tile comparison (shows only what was typed) -->
+              <div id="letterTilesRow" class="flex flex-wrap gap-1.5 mt-3"></div>
+            </div>
+
+            <button
+              id="nextWordBtn"
+              type="button"
+              onclick="advanceToNextWord()"
+              class="btn-3d-orange w-full rounded-2xl px-6 py-3.5 font-game text-lg sm:text-xl font-bold text-white flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span id="nextWordBtnLabel">Next Word</span>
+              <span>➡️</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROUND SUMMARY SCREEN -->
+      <section id="summaryScreen" class="hidden bg-white rounded-3xl border-2 border-leaf-200 shadow-xl p-5 sm:p-8 animate-pop-in">
+        <div class="text-center mb-6">
+          <div class="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-tangerine-100 text-4xl mb-2 shadow-inner">
+            🏆
+          </div>
+          <h2 class="font-game text-2xl sm:text-4xl font-bold text-slate-800">
+            Awesome Spelling Round!
+          </h2>
+          <p id="summaryEncouragement" class="text-slate-600 font-bold text-sm sm:text-base mt-1"></p>
+        </div>
+
+        <!-- Summary Metrics -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+          <div class="bg-leaf-50 border-2 border-leaf-200 rounded-2xl p-3.5 text-center">
+            <div class="text-xs font-extrabold uppercase text-leaf-700">Total Score</div>
+            <div id="summaryTotalScore" class="font-game text-2xl sm:text-3xl font-bold text-leaf-700 mt-0.5">0</div>
+          </div>
+          <div class="bg-tangerine-50 border-2 border-tangerine-200 rounded-2xl p-3.5 text-center">
+            <div class="text-xs font-extrabold uppercase text-tangerine-700">Accuracy Grade</div>
+            <div id="summaryGrade" class="font-game text-2xl sm:text-3xl font-bold text-tangerine-600 mt-0.5">A+</div>
+          </div>
+          <div class="bg-leaf-50 border-2 border-leaf-200 rounded-2xl p-3.5 text-center">
+            <div class="text-xs font-extrabold uppercase text-leaf-700">Correct Words</div>
+            <div id="summaryCorrectCount" class="font-game text-2xl sm:text-3xl font-bold text-leaf-700 mt-0.5">0/0</div>
+          </div>
+          <div class="bg-tangerine-50 border-2 border-tangerine-200 rounded-2xl p-3.5 text-center">
+            <div class="text-xs font-extrabold uppercase text-tangerine-700">Best Streak</div>
+            <div id="summaryBestStreak" class="font-game text-2xl sm:text-3xl font-bold text-tangerine-600 mt-0.5">0 🔥</div>
+          </div>
+        </div>
+
+        <!-- Word-by-Word Round History -->
+        <div class="mb-6">
+          <h3 class="font-game text-lg font-bold text-slate-800 mb-2.5">Round Word Scorecard</h3>
+          <div id="roundHistoryList" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button
+            type="button"
+            onclick="startCompetition()"
+            class="btn-3d-green w-full sm:w-auto rounded-2xl px-6 py-3.5 font-game text-lg font-bold text-white flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>Play Again</span>
+            <span>🔄</span>
+          </button>
+
+          <button
+            id="practiceMissedBtn"
+            type="button"
+            onclick="practiceMissedWords()"
+            class="hidden btn-3d-orange w-full sm:w-auto rounded-2xl px-6 py-3.5 font-game text-lg font-bold text-white flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>Practice Missed Words</span>
+            <span>💪</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="returnToLobby()"
+            class="btn-3d-soft w-full sm:w-auto rounded-2xl px-5 py-3.5 font-game text-base font-bold text-leaf-700 flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>🏠</span>
+            <span>Back to Modes</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- WORD BANK MODAL -->
+  <div
+    id="wordBankModal"
+    class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+    onclick="if (event.target === this) toggleWordBankModal(false)"
+  >
+    <div class="bg-white rounded-3xl border-2 border-leaf-200 shadow-2xl w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden animate-pop-in">
+      <div class="p-4 sm:p-5 bg-gradient-to-r from-leaf-50 to-tangerine-50 border-b-2 border-leaf-100 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-game text-xl sm:text-2xl font-bold text-slate-800">
+              📖 Spell Bee Word Bank
+            </h3>
+            <p class="text-xs sm:text-sm font-bold text-slate-600">
+              Grade I PDF words! Click any word to hear it.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="toggleWordBankModal(false)"
+            class="btn-3d-soft rounded-2xl px-3.5 py-2 font-extrabold text-sm text-slate-700 cursor-pointer"
+          >
+            ✕ Close
+          </button>
+        </div>
+
+        <!-- Word Source Filter Pills -->
+        <div id="wordBankFilters" class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-filter="Grade I PDF"
+            onclick="setWordBankFilter('Grade I PDF')"
+            class="wb-filter-btn px-3 py-1 rounded-full text-xs font-extrabold border-2 border-leaf-500 bg-leaf-600 text-white cursor-pointer transition-colors"
+          >
+            Grade I PDF (<span id="countPdfWords">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <div id="wordBankGrid" class="p-4 sm:p-5 overflow-y-auto flex flex-wrap gap-2"></div>
+    </div>
+  </div>
+
+  <!-- PREVIOUS ROUNDS HISTORY MODAL -->
+  <div
+    id="historyModal"
+    class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+    onclick="if (event.target === this) toggleHistoryModal(false)"
+  >
+    <div class="bg-white rounded-3xl border-2 border-leaf-200 shadow-2xl w-full max-w-2xl max-h-[82vh] flex flex-col overflow-hidden animate-pop-in">
+      <div class="p-4 sm:p-5 bg-gradient-to-r from-leaf-50 to-tangerine-50 border-b-2 border-leaf-100 flex items-center justify-between gap-2">
+        <div>
+          <h3 class="font-game text-xl sm:text-2xl font-bold text-slate-800">
+            📜 Previous Rounds
+          </h3>
+          <p class="text-xs sm:text-sm font-bold text-slate-600">
+            Click any round below to open its full performance scorecard.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div id="modalAvgScoreBadge" class="hidden px-3 py-1.5 rounded-2xl bg-leaf-100 border-2 border-leaf-300 text-leaf-800 font-game text-xs sm:text-sm font-bold">
+            📊 Avg: <span id="modalAvgScoreValue">0%</span>
+          </div>
+          <button
+            id="clearHistoryModalBtn"
+            type="button"
+            onclick="clearSavedRounds()"
+            class="hidden btn-3d-soft rounded-2xl px-3 py-2 font-extrabold text-xs text-tangerine-700 border-tangerine-200 cursor-pointer"
+          >
+            🗑️ Clear
+          </button>
+          <button
+            type="button"
+            onclick="toggleHistoryModal(false)"
+            class="btn-3d-soft rounded-2xl px-3.5 py-2 font-extrabold text-sm text-slate-700 cursor-pointer"
+          >
+            ✕ Close
+          </button>
+        </div>
+      </div>
+
+      <div id="modalHistoryList" class="p-4 sm:p-5 overflow-y-auto space-y-2.5"></div>
+    </div>
+  </div>
+
+  <script>
+    const PDF_WORDS = [
+      "adjective", "knowledge", "stack", "hobbies", "nurse", "cycling",
+      "important", "carpenter", "jacket", "clock", "cage", "leaves",
+      "wish", "awake", "different", "energy", "fetch", "exercise",
+      "healthy", "unity", "vegetables", "straw", "geographic", "garbage",
+      "taste", "vacation", "please", "journey", "gardening", "collection",
+      "twice", "occasion", "material", "rescue", "height", "favourite",
+      "school", "procession", "celebrations", "television", "silent", "sharpener",
+      "principal", "giraffe", "traditional", "decorate", "December", "yesterday",
+      "picnic", "together"
+    ];
+
+    const EXTRA_WORDS = [
+      "window", "birthday", "cousin", "uncle", "aunt", "decorate",
+      "streamers", "colourful", "biscuits", "kitchen", "cling", "wrong",
+      "strange", "tomorrow", "squirrel", "turtle", "friend", "something",
+      "sparkled", "promise", "wrappers", "bottle", "meadow", "beauty",
+      "scene", "Homemade", "Pickles", "Stalls", "Potatoes", "Tomatoes",
+      "Feathers", "Crouching", "Please", "Gleamed", "Scrubbed",
+      "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+      "mischevious"
+    ];
+
+    const GRADE_ONE_BONUS_WORDS = [
+      "adventure", "lantern", "rainbow", "whisper", "giggle", "puzzle",
+      "treasure", "blanket", "thunder", "cloud", "breeze", "pebble",
+      "acorn", "backpack", "calendar", "storybook", "firefly", "mitten",
+      "umbrella", "cinnamon", "butterfly", "dragonfly", "hedgehog", "dolphin",
+      "penguin", "caterpillar", "lighthouse", "compass", "sunflower", "pumpkin",
+      "snowman", "orchard", "sparkle", "blossom", "courage", "discover",
+      "explorer", "harbor", "island", "jungle", "kingdom", "lullaby",
+      "melody", "nestling", "puddle", "ripples", "scamper", "twinkle",
+      "velvet", "wonder",
+      "alphabet", "animals", "apricot", "balloon", "baskets", "bicycle",
+      "biscuit", "blossoms", "bravery", "breakfast", "bubbles", "campfire",
+      "capture", "carpet", "chimney", "chuckle", "coconut", "compassion",
+      "costume", "cottage", "cricket", "cupcake", "curious", "dandelion",
+      "delight", "diamond", "dinosaur", "drizzle", "emerald", "evening",
+      "explore", "feather", "festival", "flamingos", "flutter", "footprints",
+      "friendly", "giraffe", "glisten", "graceful", "harmony", "holiday",
+      "horizon", "imagine", "journal", "kangaroo", "kitchen", "ladybug",
+      "laughter", "lavender", "lemonade", "library", "lightning", "luggage",
+      "magical", "magnolia", "marble", "meadows", "mermaid"
+    ];
+
+    // Optional friendly clues for extra helpfulness
+    const WORD_CLUES = {
+      adjective: "A describing word like sunny, tall, or cheerful.",
+      knowledge: "Everything you learn, know, and understand.",
+      stack: "A neat pile of books, blocks, or plates.",
+      hobbies: "Fun activities you love doing in your free time.",
+      nurse: "A caring helper who looks after sick or hurt people.",
+      cycling: "Riding a bicycle outdoors or along a path.",
+      important: "Something that matters a lot or needs care.",
+      carpenter: "A skilled worker who builds things with wood.",
+      jacket: "A coat worn over a shirt to stay warm or stylish.",
+      clock: "Shows the hours and minutes of the day.",
+      cage: "A safe enclosure for birds or small pets.",
+      leaves: "Green or golden parts that grow on plants and trees.",
+      wish: "A hope or dream you make for something special.",
+      awake: "Not sleeping; wide open eyes and ready to go!",
+      different: "Not the same as another thing.",
+      energy: "The lively power that helps you run, jump, and play.",
+      fetch: "To go get something and bring it back.",
+      exercise: "Moving your body to stay strong and fit.",
+      healthy: "Good for your body and helps you feel great.",
+      unity: "Standing together as one team or family.",
+      vegetables: "Nutritious plants like carrots, peas, and spinach.",
+      straw: "A thin tube for sipping drinks, or dried yellow grass.",
+      geographic: "Related to Earth's places, maps, and landscapes.",
+      garbage: "Trash or waste that goes into the bin.",
+      taste: "The flavor you notice with your tongue.",
+      vacation: "A fun break or holiday away from school.",
+      please: "A polite word used when asking for something.",
+      journey: "A trip from one place to another.",
+      gardening: "Planting and caring for flowers, herbs, or veggies.",
+      collection: "A group of cool things gathered together.",
+      twice: "Two times in a row.",
+      occasion: "A special event or celebration.",
+      material: "What something is made of, like fabric or wood.",
+      rescue: "To save someone or an animal from danger.",
+      height: "How tall or high something is from bottom to top.",
+      favourite: "The one you like best of all!",
+      school: "A place where you learn, play, and grow with friends.",
+      procession: "A group of people marching or moving together in a parade.",
+      celebrations: "Happy parties or events marking special days.",
+      television: "A screen that shows programs, cartoons, and news.",
+      silent: "Completely quiet without making a sound.",
+      sharpener: "Helps put a neat point on your pencil.",
+      principal: "The head leader of a school.",
+      giraffe: "A super-tall animal with a long neck and spots.",
+      traditional: "A custom or style passed down over time.",
+      decorate: "To brighten a room or cake with colors and ornaments.",
+      December: "The twelfth and final month of the year.",
+      yesterday: "The day that came right before today.",
+      picnic: "An outdoor meal packed on a blanket or bench.",
+      together: "With each other, side by side.",
+      window: "Glass in a wall that lets light and views in.",
+      birthday: "The special day each year you celebrate being born.",
+      cousin: "The child of your aunt or uncle.",
+      uncle: "The brother of your mom or dad (or aunt's husband).",
+      aunt: "The sister of your mom or dad (or uncle's wife).",
+      streamers: "Long curling ribbons of paper hung up for parties.",
+      colourful: "Full of bright, cheerful colors!",
+      biscuits: "Tasty baked treats or cookies to munch on.",
+      kitchen: "The room where meals and snacks are cooked.",
+      cling: "To hold on tightly to something.",
+      wrong: "Not right or incorrect.",
+      strange: "Unusual, mysterious, or surprising.",
+      tomorrow: "The day right after today.",
+      squirrel: "A nimble little animal with a bushy tail.",
+      turtle: "A slow-and-steady reptile carrying a shell.",
+      friend: "Someone you like, trust, and enjoy playing with.",
+      something: "A thing or idea not yet named.",
+      sparkled: "Shone brightly with tiny flashes of light.",
+      promise: "A serious word that you will do what you said.",
+      wrappers: "Papers or foils covering candies and treats.",
+      bottle: "A container with a narrow neck for holding drinks.",
+      meadow: "An open field of grass and wildflowers.",
+      beauty: "A quality that delights the eyes or heart.",
+      scene: "A view or moment in a story or place.",
+      Homemade: "Made at home with care instead of bought in a store.",
+      Pickles: "Tangy preserved cucumbers or veggies in brine.",
+      Stalls: "Small booths or stands at a market or fair.",
+      Potatoes: "Versatile veggies that grow underground.",
+      Tomatoes: "Juicy red fruits often used in salads and sauces.",
+      Feathers: "Light, soft coverings on birds.",
+      Crouching: "Bending knees low close to the ground.",
+      Please: "A kind and polite word when asking.",
+      Gleamed: "Shone smoothly and brightly in the light.",
+      Scrubbed: "Cleaned thoroughly with a brush and water.",
+      Monday: "The first weekday after Sunday.",
+      Tuesday: "The day after Monday.",
+      Wednesday: "The middle day of the school week.",
+      Thursday: "The day between Wednesday and Friday.",
+      Friday: "The fifth day of the week, right before Saturday.",
+      Saturday: "A weekend day of fun and rest.",
+      Sunday: "The weekend day that starts a new week.",
+      mischevious: "Playfully naughty or full of cheeky fun!",
+      adventure: "An exciting trip or quest full of new discoveries.",
+      lantern: "A portable lamp with a protective cover that glows warmly.",
+      rainbow: "A colorful arc of light that sometimes appears after rain.",
+      whisper: "To speak very softly using just your breath.",
+      giggle: "A light, silly, happy laugh.",
+      puzzle: "A clever game or mystery that makes your brain think.",
+      treasure: "Something precious or valuable hidden or kept with care.",
+      blanket: "A cozy cover used to keep warm on a bed or picnic.",
+      thunder: "The rumbling sound you hear after a flash of lightning.",
+      cloud: "A fluffy puff of water droplets floating in the sky.",
+      breeze: "A gentle, cool movement of air outdoors.",
+      pebble: "A smooth, small stone worn round by water or wind.",
+      acorn: "The small nut that grows into a mighty oak tree.",
+      backpack: "A bag carried on your shoulders for books and supplies.",
+      calendar: "Shows the days, weeks, and months of the year.",
+      storybook: "A book filled with tales, adventures, and pictures.",
+      firefly: "A summer beetle that blinks with a soft natural glow.",
+      mitten: "A warm winter hand-covering with one thumb section.",
+      umbrella: "Opens up to keep you dry when rain starts falling.",
+      cinnamon: "A sweet, warm spice made from tree bark.",
+      butterfly: "An insect with colorful wings that starts as a caterpillar.",
+      dragonfly: "A fast insect with long wings that hovers near water.",
+      hedgehog: "A small spiky mammal that curls into a ball when shy.",
+      dolphin: "A smart, playful sea mammal that leaps through waves.",
+      penguin: "A bird that cannot fly in the air but swims like a pro.",
+      caterpillar: "A tiny crawling larva that later becomes a butterfly.",
+      lighthouse: "A tall tower with a bright light to guide ships safely.",
+      compass: "A helpful tool with a needle that points toward north.",
+      sunflower: "A tall bright yellow flower that turns toward the sun.",
+      pumpkin: "A round orange squash often harvested in autumn.",
+      snowman: "A playful figure built from packed balls of snow.",
+      orchard: "A garden or grove where fruit trees like apples grow.",
+      sparkle: "To shine with little twinkling points of light.",
+      blossom: "A flower or bloom on a fruit tree or bush.",
+      courage: "Being brave even when something feels a little scary.",
+      discover: "To find or learn something new for the first time.",
+      explorer: "Someone who travels to explore new places.",
+      harbor: "A calm sheltered place by the water where boats stay safe.",
+      island: "Land completely surrounded by water.",
+      jungle: "A dense, lush forest packed with plants and wildlife.",
+      kingdom: "Land ruled by a king or queen in stories and history.",
+      lullaby: "A gentle, soothing song sung to help someone sleep.",
+      melody: "A sweet tune or sequence of musical notes.",
+      nestling: "A young bird still too little to leave its nest.",
+      puddle: "A small pool of rainwater gathered on the ground.",
+      ripples: "Little waves spreading across water when touched.",
+      scamper: "To run quickly with light, quick steps.",
+      twinkle: "To shine with a flickering, starry light.",
+      velvet: "Soft, plush fabric that feels smooth to touch.",
+      wonder: "A feeling of amazement and curiosity about the world.",
+      alphabet: "All the letters from A to Z in order.",
+      animals: "Living creatures like dogs, birds, lions, and fish.",
+      apricot: "A small, sweet, fuzzy orange fruit.",
+      balloon: "A colorful rubber bag filled with air or helium.",
+      baskets: "Woven containers used for carrying fruit or gifts.",
+      bicycle: "A two-wheeled ride powered by pedaling.",
+      biscuit: "A small, tasty baked cookie or crisp bread.",
+      blossoms: "Pretty flowers blooming on trees in spring.",
+      bravery: "Being bold and strong when facing something scary.",
+      breakfast: "The very first meal you eat in the morning.",
+      bubbles: "Shiny floating spheres made of soap and air.",
+      campfire: "A warm outdoor fire built while camping.",
+      capture: "To catch or trap something carefully.",
+      carpet: "A soft woven covering for the floor.",
+      chimney: "The tall pipe on a roof that lets smoke out.",
+      chuckle: "A soft, warm, quiet laugh.",
+      coconut: "A large hard brown tropical fruit with sweet water inside.",
+      compassion: "Caring deeply and wanting to help others.",
+      costume: "Special clothes worn for a play or celebration.",
+      cottage: "A cozy little house in the countryside.",
+      cricket: "A chirping insect that jumps, or a bat-and-ball game.",
+      cupcake: "A tiny cake baked in a cute paper cup.",
+      curious: "Eager to ask questions and learn new things.",
+      dandelion: "A bright yellow wildflower that turns into a fluffy puff.",
+      delight: "A big feeling of pure joy and happiness.",
+      diamond: "A sparkling, super-hard gemstone.",
+      dinosaur: "A giant reptile that lived on Earth long ago.",
+      drizzle: "Very light, gentle falling rain.",
+      emerald: "A bright green precious gemstone.",
+      evening: "The peaceful time of day as the sun sets.",
+      explore: "To look around and discover new places.",
+      feather: "A light, soft plume that covers a bird.",
+      festival: "A joyful celebration with music, food, and games.",
+      flamingos: "Tall pink wading birds that often stand on one leg.",
+      flutter: "To flap wings lightly and quickly.",
+      footprints: "Marks left behind on sand or mud when you walk.",
+      friendly: "Kind, welcoming, and easy to get along with.",
+      giraffe: "A super-tall spotted animal with a very long neck.",
+      glisten: "To shine softly with wet or sparkling light.",
+      graceful: "Moving smoothly, gently, and with beauty.",
+      harmony: "When sounds or people fit together peacefully.",
+      holiday: "A special day of rest, travel, or celebration.",
+      horizon: "The line where the sky seems to meet the Earth.",
+      imagine: "To paint creative pictures inside your mind.",
+      journal: "A notebook where you write your thoughts and stories.",
+      kangaroo: "A hopping animal from Australia that carries its baby in a pouch.",
+      kitchen: "The room where delicious meals are cooked.",
+      ladybug: "A tiny red beetle decorated with black spots.",
+      laughter: "The happy sound people make when something is funny.",
+      lavender: "A sweet-smelling purple flower.",
+      lemonade: "A cool, tangy, sweet drink made from lemons.",
+      library: "A quiet place full of books you can borrow and read.",
+      lightning: "A bright flash of electricity in a stormy sky.",
+      luggage: "Suitcases and bags packed for a trip.",
+      magical: "Full of wonder, sparkle, and enchantment.",
+      magnolia: "A tree with large, fragrant white or pink flowers.",
+      marble: "A smooth glass toy ball or shiny polished stone.",
+      meadows: "Open green fields dotted with wildflowers.",
+      mermaid: "A mythical sea creature with a human top and fish tail.",
+      apple: "A crisp, juicy fruit that grows on trees.",
+      banana: "A curved yellow fruit that you peel before eating.",
+      berry: "A small, sweet, juicy fruit like a strawberry or blueberry.",
+      bubble: "A shiny floating ball of soap and air.",
+      button: "A small round fastener on a shirt or coat.",
+      candle: "A stick of wax with a wick that glows when lit.",
+      castle: "A grand stone palace with towers where royalty lives.",
+      cherry: "A tiny, round, sweet red fruit with a pit inside.",
+      circle: "A round shape with no corners or straight edges.",
+      cookie: "A sweet baked treat often filled with chocolate chips.",
+      corner: "The spot where two edges or walls meet.",
+      cotton: "Soft, fluffy fibers used to make cozy clothes.",
+      crayon: "A colorful stick of wax used for drawing pictures.",
+      curtain: "A piece of fabric hung over a window to block light.",
+      dancer: "Someone who moves gracefully to music.",
+      dimple: "A tiny cute dent that shows on your cheek when you smile.",
+      dinner: "The main meal eaten in the evening.",
+      donkey: "A sturdy four-legged animal with long ears that brays.",
+      drawer: "A sliding box inside a desk or dresser for storing things.",
+      feather: "A light, soft plume that helps birds stay warm and fly.",
+      finger: "One of the five movable digits on your hand.",
+      flower: "The colorful blooming part of a plant.",
+      forest: "A large area covered thickly with trees and wildlife.",
+      fountain: "A decorative feature that sprays sparkling water upward.",
+      gentle: "Kind, soft, and careful with your touch.",
+      giant: "Extremely large, tall, or huge.",
+      golden: "Bright shiny yellow like precious gold.",
+      hammer: "A tool used for tapping nails into wood.",
+      happy: "Feeling joyful, cheerful, and smiling.",
+      harvest: "Gathering ripe crops and fruits from the farm.",
+      helmet: "A hard protective hat worn when riding a bike.",
+      honey: "Sweet golden syrup made by busy bees.",
+      hopper: "A creature or toy that leaps and jumps around.",
+      icicle: "A hanging spike of frozen water formed in winter.",
+      insect: "A tiny six-legged creature like an ant or beetle.",
+      kitten: "A cute, playful baby cat.",
+      ladder: "A tall frame with steps used for climbing up high.",
+      lemon: "A bright yellow, sour citrus fruit.",
+      letter: "A symbol in the alphabet, or a message you send.",
+      little: "Small in size or amount.",
+      lizard: "A small scaly reptile with a long tail.",
+      magnet: "A special piece of metal that pulls iron objects close.",
+      marble: "A smooth glass toy ball or shiny polished stone.",
+      market: "A busy place where people buy and sell food and goods.",
+      muffin: "A soft, sweet small cake baked for breakfast or snack.",
+      napkin: "A cloth or paper square used to wipe your hands.",
+      noodle: "A long, thin strip of pasta eaten in soup or sauce.",
+      orange: "A round juicy citrus fruit, or the color between red and yellow.",
+      paddle: "A flat oar used to steer a canoe or hit a ball.",
+      parrot: "A bright colorful bird that can copy spoken words.",
+      peanut: "A crunchy nut-like seed that grows underground.",
+      pencil: "A wooden tool with graphite used for writing and drawing.",
+      pickle: "A crunchy, tangy cucumber soaked in brine.",
+      pillow: "A soft cushion you rest your head on while sleeping.",
+      planet: "A large round world like Earth orbiting a star.",
+      pocket: "A small pouch sewn into clothes for holding coins or toys.",
+      puppy: "A sweet, playful baby dog.",
+      rabbit: "A furry hopping animal with long soft ears.",
+      racket: "A stringed bat used to play tennis or badminton."
+    };
+
+    // Build deduplicated WORD_BANK from all three sources
+    const seenWords = new Set();
+    const WORD_BANK = [];
+    function addWordsToBank(list, sourceLabel) {
+      list.forEach((w) => {
+        const clean = String(w || "").trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (seenWords.has(key)) return;
+        seenWords.add(key);
+        WORD_BANK.push({
+          word: clean,
+          source: sourceLabel,
+          clue: WORD_CLUES[clean] || WORD_CLUES[key] || "Listen carefully and sound out each syllable!"
+        });
+      });
+    }
+    addWordsToBank(PDF_WORDS, "Grade I PDF");
+
+    // ------------------------------------------------------------------
+    // 2. SOUND EFFECTS (Web Audio API) & SPEECH
+    // ------------------------------------------------------------------
+    let isMuted = false;
+    let particlesEnabled = true;
+    let audioCtx = null;
+    let letterRecognizer = null;
+    let isListeningLetters = false;
+    let spokenLettersBase = "";
+
+    const SPOKEN_LETTER_MAP = {
+      a: "a", ay: "a", eh: "a",
+      b: "b", bee: "b", be: "b",
+      c: "c", see: "c", sea: "c",
+      d: "d", dee: "d",
+      e: "e", ee: "e",
+      f: "f", eff: "f",
+      g: "g", gee: "g",
+      h: "h", aitch: "h", haitch: "h",
+      i: "i", eye: "i",
+      j: "j", jay: "j",
+      k: "k", kay: "k", okay: "k",
+      l: "l", el: "l", ell: "l",
+      m: "m", em: "m",
+      n: "n", en: "n",
+      o: "o", oh: "o", owe: "o",
+      p: "p", pea: "p", pee: "p",
+      q: "q", cue: "q", queue: "q",
+      r: "r", are: "r", ar: "r",
+      s: "s", ess: "s",
+      t: "t", tea: "t", tee: "t",
+      u: "u", you: "u", yew: "u",
+      v: "v", vee: "v",
+      w: "w", doubleyou: "w",
+      x: "x", ex: "x",
+      y: "y", why: "y",
+      z: "z", zee: "z", zed: "z"
+    };
+
+    function parseSpokenToLetters(transcript) {
+      const cleaned = transcript.toLowerCase().replace(/double\s+you/g, "doubleyou").replace(/[^a-z\s]/g, " ").trim();
+      if (!cleaned) return "";
+      const tokens = cleaned.split(/\s+/);
+      let out = "";
+      for (const tok of tokens) {
+        if (SPOKEN_LETTER_MAP[tok]) {
+          out += SPOKEN_LETTER_MAP[tok];
+        } else if (tok.length === 1) {
+          out += tok;
+        } else {
+          out += tok;
+        }
+      }
+      return out;
+    }
+
+    function updateMicUI() {
+      const btn = document.getElementById("micListenBtn");
+      const icon = document.getElementById("micIcon");
+      const label = document.getElementById("micLabel");
+      const status = document.getElementById("micStatusText");
+      if (!btn) return;
+      if (isListeningLetters) {
+        btn.classList.remove("text-leaf-700", "border-leaf-200");
+        btn.classList.add("bg-tangerine-100", "text-tangerine-700", "border-tangerine-400", "animate-urgent");
+        if (icon) icon.textContent = "⏹️";
+        if (label) label.textContent = "Stop";
+        if (status) {
+          status.textContent = "🎙️ Listening for letters in real time... say each letter clearly!";
+          status.classList.remove("hidden", "text-tangerine-700");
+          status.classList.add("text-leaf-700");
+        }
+      } else {
+        btn.classList.add("text-leaf-700");
+        btn.classList.remove("bg-tangerine-100", "text-tangerine-700", "border-tangerine-400", "animate-urgent");
+        if (icon) icon.textContent = "🎙️";
+        if (label) label.textContent = "Speak";
+        if (status) status.classList.add("hidden");
+      }
+    }
+
+    function stopLetterListening() {
+      isListeningLetters = false;
+      if (letterRecognizer) {
+        try { letterRecognizer.stop(); } catch {}
+        letterRecognizer = null;
+      }
+      updateMicUI();
+    }
+
+    function toggleLetterListening() {
+      if (isListeningLetters) {
+        stopLetterListening();
+        return;
+      }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const status = document.getElementById("micStatusText");
+      if (!SR) {
+        if (status) {
+          status.textContent = "Voice letter listening isn't supported in this browser. Try Chrome or Edge!";
+          status.classList.remove("hidden", "text-leaf-700");
+          status.classList.add("text-tangerine-700");
+        }
+        return;
+      }
+      if (state.answeredCurrent) return;
+      if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+
+      const inputEl = document.getElementById("spellingInput");
+      spokenLettersBase = inputEl.value.trim();
+      letterRecognizer = new SR();
+      letterRecognizer.lang = "en-US";
+      letterRecognizer.continuous = true;
+      letterRecognizer.interimResults = true;
+
+      letterRecognizer.onresult = (event) => {
+        if (state.answeredCurrent) return;
+        let transcript = "";
+        for (let i = 0; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript + " ";
+        }
+        const parsed = parseSpokenToLetters(transcript);
+        inputEl.value = spokenLettersBase + parsed;
+      };
+
+      letterRecognizer.onerror = (event) => {
+        if (status && event.error !== "aborted") {
+          status.textContent = `Mic error: ${event.error}. Please allow microphone access or type your answer.`;
+          status.classList.remove("hidden", "text-leaf-700");
+          status.classList.add("text-tangerine-700");
+        }
+        isListeningLetters = false;
+        updateMicUI();
+      };
+
+      letterRecognizer.onend = () => {
+        isListeningLetters = false;
+        letterRecognizer = null;
+        updateMicUI();
+      };
+
+      try {
+        isListeningLetters = true;
+        updateMicUI();
+        letterRecognizer.start();
+      } catch {
+        isListeningLetters = false;
+        updateMicUI();
+      }
+    }
+
+    function toggleParticles() {
+      particlesEnabled = !particlesEnabled;
+      document.getElementById("particlesIcon").textContent = particlesEnabled ? "✨" : "🚫";
+      document.getElementById("particlesLabel").textContent = particlesEnabled ? "Particles On" : "Particles Off";
+    }
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.12, type = "sine", volume = 0.12, delay = 0) {
+      if (isMuted) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      try {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(volume, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + duration);
+      } catch {}
+    }
+
+    function playCorrectSound() {
+      playTone(523.25, 0.12, "triangle", 0.14, 0);
+      playTone(659.25, 0.12, "triangle", 0.14, 0.1);
+      playTone(783.99, 0.22, "triangle", 0.16, 0.2);
+    }
+
+    function playWrongSound() {
+      playTone(260, 0.16, "sawtooth", 0.08, 0);
+      playTone(210, 0.22, "sawtooth", 0.08, 0.14);
+    }
+
+    function playTickSound() {
+      playTone(880, 0.05, "sine", 0.06, 0);
+    }
+
+    function playTimeUpSound() {
+      playTone(392, 0.15, "square", 0.07, 0);
+      playTone(330, 0.15, "square", 0.07, 0.16);
+      playTone(262, 0.28, "square", 0.07, 0.32);
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      if (isMuted && "speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+      document.getElementById("muteIcon").textContent = isMuted ? "🔇" : "🔊";
+      document.getElementById("muteLabel").textContent = isMuted ? "Muted" : "Sound On";
+    }
+
+    let cachedVoices = [];
+    function loadBrowserVoices() {
+      if (!("speechSynthesis" in window)) return [];
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (voices.length > 0) cachedVoices = voices;
+      return cachedVoices;
+    }
+
+    if ("speechSynthesis" in window) {
+      loadBrowserVoices();
+      window.speechSynthesis.onvoiceschanged = () => loadBrowserVoices();
+    }
+
+    function getVoiceProfile() {
+      return { pitch: 1.22, rateMult: 1.04, prefer: ["tessa", "emma", "libby", "google us english"] };
+    }
+
+    function getSelectedBrowserVoice(profile) {
+      const voices = loadBrowserVoices();
+      const english = voices.filter((v) => /^en/i.test(v.lang));
+      const pool = english.length > 0 ? english : voices;
+      if (pool.length === 0) return null;
+      for (const name of profile.prefer) {
+        const match = pool.find((v) => v.name.toLowerCase().includes(name));
+        if (match) return match;
+      }
+      return pool[0];
+    }
+
+    function speakWordText(word, rate = 1.0, onFinish = null) {
+      if (isMuted || !("speechSynthesis" in window)) {
+        if (onFinish) onFinish();
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const profile = getVoiceProfile();
+        const utter = new SpeechSynthesisUtterance(word);
+        const chosenVoice = getSelectedBrowserVoice(profile);
+        if (chosenVoice) {
+          utter.voice = chosenVoice;
+          utter.lang = chosenVoice.lang || "en-US";
+        } else {
+          utter.lang = "en-US";
+        }
+        utter.pitch = profile.pitch;
+        utter.rate = Math.max(0.55, Math.min(1.5, rate * profile.rateMult));
+        let finished = false;
+        const done = () => {
+          if (finished) return;
+          finished = true;
+          if (onFinish) onFinish();
+        };
+        utter.onend = done;
+        utter.onerror = done;
+        window.speechSynthesis.speak(utter);
+        // Fallback safety timer in case browser does not fire onend
+        setTimeout(done, Math.max(2200, word.length * 260));
+      } catch (err) {
+        if (onFinish) onFinish();
+      }
+    }
+
+    function speakCurrentWord(rate = 1.0, onFinish = null) {
+      if (!state.currentWordObj) {
+        if (onFinish) onFinish();
+        return;
+      }
+      const statusEl = document.getElementById("speechStatus");
+      if (statusEl) statusEl.textContent = "🔊 Speaking word...";
+      speakWordText(state.currentWordObj.word, rate, () => {
+        if (statusEl && !state.answeredCurrent) {
+          statusEl.textContent = "Listen again or type your spelling below!";
+        }
+        if (onFinish) onFinish();
+      });
+    }
+
+    // ------------------------------------------------------------------
+    // 3. GAME STATE, TIMER ENGINE & PERSISTENT HISTORY
+    // ------------------------------------------------------------------
+    const ROUND_DURATION_SECONDS = 15;
+    const HISTORY_STORAGE_KEY = "sunny_leaf_spell_bee_rounds_v1";
+
+    const state = {
+      selectedMode: 10,
+      isPracticeMissedMode: false,
+      wordQueue: [],
+      currentIndex: 0,
+      currentWordObj: null,
+      totalScore: 0,
+      streak: 0,
+      bestStreak: 0,
+      correctCount: 0,
+      answeredCount: 0,
+      answeredCurrent: false,
+      timeLeft: ROUND_DURATION_SECONDS,
+      timeExpired: false,
+      timerId: null,
+      results: [],
+      currentFilter: "all"
+    };
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function loadSavedRounds() {
+      try {
+        const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(parsed)) return [];
+        const getTimestamp = (r) => {
+          if (typeof r.id === "number" && r.id > 1000000000000) return r.id;
+          const d = new Date(r.date || 0).getTime();
+          return isNaN(d) ? 0 : d;
+        };
+        return parsed.sort((a, b) => getTimestamp(b) - getTimestamp(a));
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCompletedRound(roundObj) {
+      const rounds = loadSavedRounds();
+      rounds.unshift(roundObj);
+      try {
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(rounds.slice(0, 50)));
+      } catch {
+        // Ignore storage quota errors
+      }
+      renderSavedRoundsUI();
+    }
+
+    function clearSavedRounds() {
+      try {
+        localStorage.removeItem(HISTORY_STORAGE_KEY);
+      } catch {}
+      renderSavedRoundsUI();
+    }
+
+    function computeWordStatsFromHistory() {
+      const rounds = loadSavedRounds();
+      const stats = {};
+      rounds.forEach((r) => {
+        (r.results || []).forEach((item) => {
+          const key = String(item.targetWord || "").toLowerCase();
+          if (!key) return;
+          if (!stats[key]) stats[key] = { seen: 0, missed: 0 };
+          stats[key].seen += 1;
+          if (!item.isExactMatch) stats[key].missed += 1;
+        });
+      });
+      return stats;
+    }
+
+    function weightedSampleWithoutReplacement(pool, count) {
+      const stats = computeWordStatsFromHistory();
+      const items = pool.map((w) => {
+        const s = stats[w.word.toLowerCase()] || { seen: 0, missed: 0 };
+        // Prioritize frequently missed words and words that haven't shown up much
+        const weight = 1 + s.missed * 3 + (s.seen === 0 ? 2.5 : 1 / (s.seen + 1));
+        return { item: w, weight };
+      });
+      const chosen = [];
+      const limit = Math.min(count, items.length);
+      for (let i = 0; i < limit; i++) {
+        const totalW = items.reduce((acc, x) => acc + x.weight, 0);
+        let r = Math.random() * totalW;
+        let idx = 0;
+        for (let j = 0; j < items.length; j++) {
+          r -= items[j].weight;
+          if (r <= 0) {
+            idx = j;
+            break;
+          }
+        }
+        chosen.push(items[idx].item);
+        items.splice(idx, 1);
+      }
+      return chosen;
+    }
+
+    function buildWordQueue(mode, customWords = null) {
+      if (customWords && customWords.length > 0) {
+        return shuffleArray(customWords);
+      }
+      if (mode === "endless") {
+        return weightedSampleWithoutReplacement(WORD_BANK, WORD_BANK.length);
+      }
+      return weightedSampleWithoutReplacement(WORD_BANK, Number(mode) || 10);
+    }
+
+    function selectMode(mode) {
+      state.selectedMode = mode;
+      document.querySelectorAll(".mode-card").forEach((btn) => {
+        const isSelected = String(btn.dataset.mode) === String(mode);
+        btn.classList.toggle("border-leaf-500", isSelected);
+        btn.classList.toggle("bg-leaf-50", isSelected);
+        btn.classList.toggle("border-leaf-200", !isSelected);
+        btn.classList.toggle("bg-white", !isSelected);
+      });
+    }
+
+    function clearTimer() {
+      if (state.timerId !== null) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function updateTimerVisuals() {
+      const secEl = document.getElementById("timerSeconds");
+      const barEl = document.getElementById("timerBarFill");
+      const boxEl = document.getElementById("timerBox");
+      if (secEl) secEl.textContent = state.timeLeft;
+      const pct = Math.max(0, Math.min(100, (state.timeLeft / ROUND_DURATION_SECONDS) * 100));
+      if (barEl) barEl.style.width = `${pct}%`;
+      if (boxEl) {
+        const urgent = state.timeLeft <= 5 && !state.answeredCurrent;
+        boxEl.classList.toggle("animate-urgent", urgent);
+        boxEl.classList.toggle("bg-tangerine-100", urgent);
+        boxEl.classList.toggle("text-tangerine-700", urgent);
+        boxEl.classList.toggle("border-tangerine-400", urgent);
+        boxEl.classList.toggle("bg-leaf-100", !urgent);
+        boxEl.classList.toggle("text-leaf-800", !urgent);
+        boxEl.classList.toggle("border-leaf-300", !urgent);
+      }
+    }
+
+    function startTimer() {
+      clearTimer();
+      state.timeLeft = ROUND_DURATION_SECONDS;
+      state.timeExpired = false;
+      updateTimerVisuals();
+      state.timerId = setInterval(() => {
+        if (state.answeredCurrent) {
+          clearTimer();
+          return;
+        }
+        state.timeLeft = Math.max(0, state.timeLeft - 1);
+        updateTimerVisuals();
+        if (state.timeLeft > 0 && state.timeLeft <= 5) {
+          playTickSound();
+        }
+        if (state.timeLeft === 0) {
+          clearTimer();
+          state.timeExpired = true;
+          playTimeUpSound();
+          document.getElementById("timeUpBanner").classList.remove("hidden");
+          handleSubmitAnswer(null, true);
+        }
+      }, 1000);
+    }
+
+    function updateHeaderStats() {
+      document.getElementById("totalScoreDisplay").textContent = state.totalScore;
+      document.getElementById("streakDisplay").textContent = `${state.streak} 🔥`;
+      document.getElementById("bestStreakDisplay").textContent = state.bestStreak;
+      document.getElementById("accuracyCountDisplay").textContent = `${state.correctCount}/${state.answeredCount}`;
+      const progEl = document.getElementById("roundProgressDisplay");
+      if (!state.currentWordObj) {
+        progEl.textContent = "Ready";
+      } else if (state.isPracticeMissedMode) {
+        progEl.textContent = `${state.currentIndex + 1}/${state.wordQueue.length} (Missed)`;
+      } else if (state.selectedMode === "endless") {
+        progEl.textContent = `#${state.currentIndex + 1} ∞`;
+      } else {
+        progEl.textContent = `${state.currentIndex + 1}/${state.wordQueue.length}`;
+      }
+    }
+
+    function showScreen(screenId) {
+      ["lobbyScreen", "gameScreen", "summaryScreen"].forEach((id) => {
+        document.getElementById(id).classList.toggle("hidden", id !== screenId);
+      });
+    }
+
+    function startCompetition(customWords = null) {
+      clearTimer();
+      state.isPracticeMissedMode = Boolean(customWords && customWords.length > 0);
+      state.wordQueue = buildWordQueue(state.selectedMode, customWords);
+      state.currentIndex = 0;
+      state.totalScore = 0;
+      state.streak = 0;
+      state.bestStreak = 0;
+      state.correctCount = 0;
+      state.answeredCount = 0;
+      state.results = [];
+      state.currentFilter = "Grade I PDF";
+      showScreen("gameScreen");
+      loadWordAtIndex(0);
+    }
+
+    function loadWordAtIndex(idx) {
+      clearTimer();
+      stopLetterListening();
+      if (idx >= state.wordQueue.length) {
+        if (!state.isPracticeMissedMode && state.selectedMode === "endless") {
+          state.wordQueue = state.wordQueue.concat(buildWordQueue("endless"));
+        } else {
+          showSummaryScreen();
+          return;
+        }
+      }
+      state.currentIndex = idx;
+      state.currentWordObj = state.wordQueue[idx];
+      state.answeredCurrent = false;
+      state.timeLeft = ROUND_DURATION_SECONDS;
+      state.timeExpired = false;
+
+      document.getElementById("currentWordNumber").textContent = idx + 1;
+      document.getElementById("timeUpBanner").classList.add("hidden");
+      document.getElementById("feedbackCard").classList.add("hidden");
+      document.getElementById("inputValidationMsg").classList.add("hidden");
+
+      const inputEl = document.getElementById("spellingInput");
+      inputEl.value = "";
+      inputEl.disabled = false;
+      inputEl.focus();
+
+      const submitBtn = document.getElementById("submitAnswerBtn");
+      submitBtn.disabled = false;
+      submitBtn.classList.remove("opacity-60", "cursor-not-allowed");
+
+      const streakBadge = document.getElementById("streakBadgePill");
+      if (state.streak >= 2) {
+        streakBadge.classList.remove("hidden");
+        document.getElementById("inlineStreakCount").textContent = state.streak;
+      } else {
+        streakBadge.classList.add("hidden");
+      }
+
+      // Hint setup
+      const showHintDefault = document.getElementById("showHintToggle").checked;
+      document.getElementById("clueLength").textContent = state.currentWordObj.word.length;
+      document.getElementById("clueSyllables").textContent = Math.max(
+        1,
+        (state.currentWordObj.word.toLowerCase().match(/[aeiouy]+/g) || []).length
+      );
+      document.getElementById("clueText").textContent = state.currentWordObj.clue;
+      document.getElementById("clueBox").classList.toggle("hidden", !showHintDefault);
+      document.getElementById("hintBtnText").textContent = showHintDefault ? "Hide Clue" : "Show Clue";
+
+      // Auto-speak if enabled and start timer + mic right after AI finishes speaking
+      const autoSpeak = document.getElementById("autoSpeakToggle").checked;
+      if (autoSpeak && !isMuted) {
+        document.getElementById("speechStatus").textContent = "✨ Listen closely — timer & mic start after the word is read!";
+        setTimeout(() => {
+          speakCurrentWord(1.0, () => {
+            if (!state.answeredCurrent && state.timerId === null) {
+              startTimer();
+            }
+            if (!state.answeredCurrent && !isListeningLetters) {
+              toggleLetterListening();
+            }
+          });
+        }, 220);
+      } else {
+        document.getElementById("speechStatus").textContent = "Tap 'Say Word' to hear the word!";
+        startTimer();
+      }
+    }
+
+    function toggleHintVisibility() {
+      const box = document.getElementById("clueBox");
+      const hidden = box.classList.toggle("hidden");
+      document.getElementById("hintBtnText").textContent = hidden ? "Show Clue" : "Hide Clue";
+    }
+
+    function computeLetterSimilarity(guess, target) {
+      const g = guess.toLowerCase();
+      const t = target.toLowerCase();
+      const maxLen = Math.max(g.length, t.length);
+      if (maxLen === 0) return 0;
+      let matches = 0;
+      const minLen = Math.min(g.length, t.length);
+      for (let i = 0; i < minLen; i++) {
+        if (g[i] === t[i]) matches++;
+      }
+      return Math.round((matches / maxLen) * 100);
+    }
+
+    function handleSubmitAnswer(event, isAutoSubmit = false) {
+      if (event) event.preventDefault();
+      if (state.answeredCurrent || !state.currentWordObj) return;
+
+      const inputEl = document.getElementById("spellingInput");
+      const validationMsg = document.getElementById("inputValidationMsg");
+      const rawGuess = inputEl.value.trim();
+
+      if (!rawGuess && !isAutoSubmit) {
+        validationMsg.textContent = "✏️ Please type a spelling response before submitting!";
+        validationMsg.classList.remove("hidden");
+        inputEl.focus();
+        playWrongSound();
+        return;
+      }
+
+      validationMsg.classList.add("hidden");
+      clearTimer();
+      stopLetterListening();
+      state.answeredCurrent = true;
+      inputEl.disabled = true;
+
+      const submitBtn = document.getElementById("submitAnswerBtn");
+      submitBtn.disabled = true;
+      submitBtn.classList.add("opacity-60", "cursor-not-allowed");
+
+      const targetWord = state.currentWordObj.word;
+      const isExactMatch = rawGuess.length > 0 && rawGuess.toLowerCase() === targetWord.toLowerCase();
+      const similarityPct = isExactMatch ? 100 : (rawGuess ? computeLetterSimilarity(rawGuess, targetWord) : 0);
+
+      state.answeredCount += 1;
+      let marks = 0;
+      let speedBonus = 0;
+      let streakBonus = 0;
+
+      if (isExactMatch) {
+        state.correctCount += 1;
+        state.streak += 1;
+        if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+        speedBonus = Math.round(state.timeLeft * 2);
+        streakBonus = state.streak >= 2 ? (state.streak - 1) * 5 : 0;
+        marks = 100 + speedBonus + streakBonus;
+        state.totalScore += marks;
+        playCorrectSound();
+        launchConfetti();
+      } else {
+        state.streak = 0;
+        marks = Math.round(similarityPct * 0.2);
+        state.totalScore += marks;
+        playWrongSound();
+      }
+
+      const resultObj = {
+        targetWord,
+        rawGuess,
+        isExactMatch,
+        similarityPct,
+        marks,
+        speedBonus,
+        streakBonus,
+        source: state.currentWordObj.source,
+        clue: state.currentWordObj.clue
+      };
+      state.results.push(resultObj);
+      updateHeaderStats();
+      renderFeedbackCard(resultObj);
+    }
+
+    function renderFeedbackCard(result) {
+      const card = document.getElementById("feedbackCard");
+      card.classList.remove("hidden", "bg-leaf-50", "border-leaf-400", "bg-tangerine-50", "border-tangerine-400");
+      const emoji = document.getElementById("feedbackEmoji");
+      const title = document.getElementById("feedbackTitle");
+      const subtitle = document.getElementById("feedbackSubtitle");
+
+      if (result.isExactMatch) {
+        card.classList.add("bg-leaf-50", "border-leaf-400");
+        emoji.textContent = "🎉";
+        emoji.className = "w-12 h-12 rounded-2xl flex items-center justify-center text-2xl font-bold bg-leaf-200";
+        title.textContent = "Spot On! Brilliant Spelling!";
+        title.className = "font-game text-xl sm:text-2xl font-bold text-leaf-800";
+        subtitle.textContent = "You earned full marks plus speed & streak bonuses!";
+      } else {
+        card.classList.add("bg-tangerine-50", "border-tangerine-400");
+        emoji.textContent = "💡";
+        emoji.className = "w-12 h-12 rounded-2xl flex items-center justify-center text-2xl font-bold bg-tangerine-200";
+        title.textContent = "Good Try! Keep Going!";
+        title.className = "font-game text-xl sm:text-2xl font-bold text-tangerine-800";
+        subtitle.textContent = "Check the letter tiles below and try again next time.";
+      }
+
+      document.getElementById("marksEarnedDisplay").textContent = `+${result.marks} pts`;
+      document.getElementById("marksBreakdownText").textContent = result.isExactMatch
+        ? `Base 100 • Speed +${result.speedBonus} • Streak +${result.streakBonus}`
+        : `Similarity credit: ${result.similarityPct}%`;
+
+      const subWordEl = document.getElementById("submittedWordDisplay");
+      subWordEl.textContent = result.rawGuess || "(no answer)";
+      subWordEl.className = result.isExactMatch
+        ? "ml-1 font-game text-base text-leaf-700"
+        : "ml-1 font-game text-base text-tangerine-700";
+
+      document.getElementById("targetWordDisplay").textContent = result.targetWord;
+      document.getElementById("accuracyPctDisplay").textContent = `${result.similarityPct}%`;
+
+      // Render letter-by-letter tiles showing ONLY what the user actually typed
+      const tilesRow = document.getElementById("letterTilesRow");
+      tilesRow.innerHTML = "";
+      if (!result.rawGuess) {
+        const emptyNote = document.createElement("span");
+        emptyNote.className = "text-xs font-bold text-slate-500 italic";
+        emptyNote.textContent = "No letters typed.";
+        tilesRow.appendChild(emptyNote);
+      } else {
+        const guessChars = result.rawGuess.split("");
+        const targetLower = result.targetWord.toLowerCase();
+        guessChars.forEach((ch, idx) => {
+          const isMatch = idx < targetLower.length && ch.toLowerCase() === targetLower[idx];
+          const tile = document.createElement("div");
+          tile.textContent = ch;
+          tile.className = isMatch
+            ? "w-9 h-10 sm:w-10 sm:h-11 rounded-xl border-2 border-leaf-500 bg-leaf-100 text-leaf-800 font-game text-lg font-bold flex items-center justify-center"
+            : "w-9 h-10 sm:w-10 sm:h-11 rounded-xl border-2 border-tangerine-400 bg-tangerine-100 text-tangerine-800 font-game text-lg font-bold flex items-center justify-center";
+          tilesRow.appendChild(tile);
+        });
+      }
+
+      const isLast = (state.isPracticeMissedMode || state.selectedMode !== "endless") &&
+        state.currentIndex + 1 >= state.wordQueue.length;
+      document.getElementById("nextWordBtnLabel").textContent = isLast ? "See Round Summary" : "Next Word";
+    }
+
+    function advanceToNextWord() {
+      loadWordAtIndex(state.currentIndex + 1);
+    }
+
+    function finishRoundEarly() {
+      clearTimer();
+      showSummaryScreen();
+    }
+
+    function computeAccuracyGrade(pct) {
+      if (pct >= 90) return `A+ (${pct}%)`;
+      if (pct >= 80) return `A (${pct}%)`;
+      if (pct >= 70) return `B (${pct}%)`;
+      if (pct >= 55) return `C (${pct}%)`;
+      return `Keep Going! (${pct}%)`;
+    }
+
+    function renderSummaryFromData(roundData) {
+      showScreen("summaryScreen");
+      const resultsArr = Array.isArray(roundData.results)
+        ? roundData.results
+        : Array.isArray(roundData.history)
+          ? roundData.history
+          : [];
+      const total = Number.isFinite(roundData.answeredCount)
+        ? roundData.answeredCount
+        : (Number.isFinite(roundData.totalWords) ? roundData.totalWords : resultsArr.length);
+      const correct = Number.isFinite(roundData.correctCount)
+        ? roundData.correctCount
+        : (Number.isFinite(roundData.correct)
+            ? roundData.correct
+            : resultsArr.filter((r) => r && r.isExactMatch).length);
+      const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+      document.getElementById("summaryTotalScore").textContent = roundData.totalScore ?? roundData.score ?? 0;
+      document.getElementById("summaryGrade").textContent = computeAccuracyGrade(pct);
+      document.getElementById("summaryCorrectCount").textContent = `${correct}/${total}`;
+      document.getElementById("summaryBestStreak").textContent = `${roundData.bestStreak || 0} 🔥`;
+      document.getElementById("summaryEncouragement").textContent =
+        total === 0
+          ? "Ready whenever you are — start a round to earn points!"
+          : pct >= 80
+            ? "Fantastic spelling champion energy! Keep shining!"
+            : "Every round makes you sharper! Practice missed words to level up.";
+
+      const listEl = document.getElementById("roundHistoryList");
+      listEl.innerHTML = "";
+      if (resultsArr.length === 0) {
+        listEl.innerHTML = `<div class="text-center text-sm font-bold text-slate-500 py-6">No words submitted yet in this round.</div>`;
+      } else {
+        resultsArr.forEach((item, idx) => {
+          const row = document.createElement("div");
+          row.className = `flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl border-2 ${
+            item.isExactMatch ? "bg-leaf-50 border-leaf-200" : "bg-tangerine-50 border-tangerine-200"
+          }`;
+          row.innerHTML = `
+            <div class="flex items-center gap-2.5">
+              <span class="text-lg">${item.isExactMatch ? "✅" : "❌"}</span>
+              <div>
+                <div class="font-game text-base font-bold text-slate-800">${idx + 1}. ${item.targetWord}</div>
+                <div class="text-xs font-bold text-slate-600">You typed: <span class="${item.isExactMatch ? "text-leaf-700" : "text-tangerine-700"}">${item.rawGuess || "(no answer)"}</span></div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="font-game text-sm font-bold ${item.isExactMatch ? "text-leaf-700" : "text-tangerine-700"}">+${item.marks || 0} pts</div>
+              <div class="text-[11px] font-bold text-slate-500">${item.similarityPct || 0}% match</div>
+            </div>
+          `;
+          listEl.appendChild(row);
+        });
+      }
+
+      const missed = resultsArr.filter((r) => !r.isExactMatch);
+      const practiceBtn = document.getElementById("practiceMissedBtn");
+      practiceBtn.classList.toggle("hidden", missed.length === 0);
+      practiceBtn.dataset.missedWords = JSON.stringify(
+        missed.map((m) => ({
+          word: m.targetWord,
+          source: m.source || "Missed Word",
+          clue: m.clue || WORD_CLUES[m.targetWord] || "Try this tricky word again!"
+        }))
+      );
+    }
+
+    function showSummaryScreen() {
+      clearTimer();
+      const total = state.answeredCount;
+      const pct = total > 0 ? Math.round((state.correctCount / total) * 100) : 0;
+      const roundObj = {
+        id: Date.now(),
+        date: new Date().toLocaleString(),
+        mode: state.isPracticeMissedMode ? "Missed Practice" : state.selectedMode === "endless" ? "Endless Bee" : `${state.selectedMode}-Word Round`,
+        totalScore: state.totalScore,
+        correctCount: state.correctCount,
+        answeredCount: state.answeredCount,
+        accuracyPct: pct,
+        bestStreak: state.bestStreak,
+        results: state.results.slice()
+      };
+      if (state.answeredCount > 0) {
+        saveCompletedRound(roundObj);
+      }
+      renderSummaryFromData(roundObj);
+    }
+
+    function practiceMissedWords() {
+      const btn = document.getElementById("practiceMissedBtn");
+      try {
+        const missed = JSON.parse(btn.dataset.missedWords || "[]");
+        if (missed.length > 0) startCompetition(missed);
+      } catch {}
+    }
+
+    function returnToLobby() {
+      clearTimer();
+      stopLetterListening();
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      state.currentWordObj = null;
+      updateHeaderStats();
+      renderSavedRoundsUI();
+      showScreen("lobbyScreen");
+    }
+
+    function renderSavedRoundsUI() {
+      const rounds = loadSavedRounds();
+      const lobbyList = document.getElementById("lobbyHistoryList");
+      const modalList = document.getElementById("modalHistoryList");
+      const clearLobbyBtn = document.getElementById("clearHistoryLobbyBtn");
+      const clearModalBtn = document.getElementById("clearHistoryModalBtn");
+      const lobbyAvgBadge = document.getElementById("lobbyAvgScoreBadge");
+      const modalAvgBadge = document.getElementById("modalAvgScoreBadge");
+
+      const normalizeRound = (r) => {
+        const resultsArr = Array.isArray(r.results)
+          ? r.results
+          : Array.isArray(r.history)
+            ? r.history
+            : [];
+        const answered = Number.isFinite(r.answeredCount)
+          ? r.answeredCount
+          : (Number.isFinite(r.totalWords) ? r.totalWords : resultsArr.length);
+        const correct = Number.isFinite(r.correctCount)
+          ? r.correctCount
+          : (Number.isFinite(r.correct)
+              ? r.correct
+              : resultsArr.filter((x) => x && x.isExactMatch).length);
+        const pct = typeof r.accuracyPct === "number"
+          ? r.accuracyPct
+          : (answered > 0 ? Math.round((correct / answered) * 100) : 0);
+        const score = r.totalScore ?? r.score ?? 0;
+        const modeLabel = (r.mode === 10 || r.mode === "10")
+          ? "10-Word Round"
+          : (r.mode === 15 || r.mode === "15")
+            ? "15-Word Round"
+            : (r.mode === "endless" ? "Endless Bee" : (r.mode || "Spell Bee Round"));
+        let dateLabel = r.date || "";
+        if (dateLabel && /^\d{4}-\d{2}-\d{2}T/.test(dateLabel)) {
+          const d = new Date(dateLabel);
+          if (!isNaN(d.getTime())) dateLabel = d.toLocaleString();
+        }
+        return { answered, correct, pct, score, modeLabel, dateLabel };
+      };
+
+      const hasRounds = rounds.length > 0;
+      if (clearLobbyBtn) clearLobbyBtn.classList.toggle("hidden", !hasRounds);
+      if (clearModalBtn) clearModalBtn.classList.toggle("hidden", !hasRounds);
+      if (lobbyAvgBadge) lobbyAvgBadge.classList.toggle("hidden", !hasRounds);
+      if (modalAvgBadge) modalAvgBadge.classList.toggle("hidden", !hasRounds);
+
+      if (hasRounds) {
+        const avgPct = Math.round(
+          rounds.reduce((sum, r) => sum + normalizeRound(r).pct, 0) / rounds.length
+        );
+        const lobbyAvgVal = document.getElementById("lobbyAvgScoreValue");
+        const modalAvgVal = document.getElementById("modalAvgScoreValue");
+        if (lobbyAvgVal) lobbyAvgVal.textContent = `${avgPct}%`;
+        if (modalAvgVal) modalAvgVal.textContent = `${avgPct}%`;
+      }
+
+      const emptyHtml = `<div class="text-center text-xs sm:text-sm font-bold text-slate-500 py-5 bg-leaf-50/50 rounded-2xl border border-dashed border-leaf-200">No saved rounds yet. Finish a round to see it here!</div>`;
+      if (!hasRounds) {
+        if (lobbyList) lobbyList.innerHTML = emptyHtml;
+        if (modalList) modalList.innerHTML = emptyHtml;
+        return;
+      }
+
+      const buildRow = (r) => {
+        const n = normalizeRound(r);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "w-full text-left flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl border-2 border-leaf-200 bg-white hover:bg-leaf-50 hover:border-leaf-400 transition-all cursor-pointer";
+        btn.innerHTML = `
+          <div>
+            <div class="font-game text-sm sm:text-base font-bold text-slate-800">${n.modeLabel} • ${n.correct}/${n.answered} (${n.pct}%)</div>
+            <div class="text-[11px] font-bold text-slate-500">${n.dateLabel}</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-xl bg-tangerine-100 text-tangerine-700 font-game text-xs font-bold">${n.score} pts</span>
+            <span class="text-xs font-extrabold text-leaf-700">View →</span>
+          </div>
+        `;
+        btn.onclick = () => {
+          toggleHistoryModal(false);
+          renderSummaryFromData(r);
+        };
+        return btn;
+      };
+
+      if (lobbyList) lobbyList.innerHTML = "";
+      if (modalList) modalList.innerHTML = "";
+      rounds.forEach((r) => {
+        if (lobbyList) lobbyList.appendChild(buildRow(r));
+        if (modalList) modalList.appendChild(buildRow(r));
+      });
+    }
+
+    function toggleHistoryModal(show) {
+      document.getElementById("historyModal").classList.toggle("hidden", !show);
+      if (show) renderSavedRoundsUI();
+    }
+
+    function setWordBankFilter(filter) {
+      state.currentFilter = filter;
+      document.querySelectorAll(".wb-filter-btn").forEach((btn) => {
+        const active = btn.dataset.filter === filter;
+        btn.classList.toggle("bg-leaf-600", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("border-leaf-500", active);
+      });
+      renderWordBankGrid();
+    }
+
+    function renderWordBankGrid() {
+      const grid = document.getElementById("wordBankGrid");
+      grid.innerHTML = "";
+      const list = state.currentFilter === "all"
+        ? WORD_BANK
+        : WORD_BANK.filter((w) => w.source === state.currentFilter);
+      list.forEach((item) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.textContent = item.word;
+        chip.title = item.clue;
+        chip.className = "px-3 py-1.5 rounded-xl border-2 border-leaf-200 bg-leaf-50 hover:bg-tangerine-50 hover:border-tangerine-300 font-bold text-xs sm:text-sm text-slate-800 cursor-pointer transition-colors";
+        chip.onclick = () => speakWordText(item.word, 1.0);
+        grid.appendChild(chip);
+      });
+    }
+
+    function toggleWordBankModal(show) {
+      document.getElementById("wordBankModal").classList.toggle("hidden", !show);
+      if (show) renderWordBankGrid();
+    }
+
+    // Simple confetti animation
+    function launchConfetti() {
+      if (!particlesEnabled) return;
+      const canvas = document.getElementById("confettiCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ["#22c55e", "#fb923c", "#f97316", "#4ade80", "#facc15"];
+      const pieces = Array.from({ length: 45 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -10 - Math.random() * 60,
+        vx: (Math.random() - 0.5) * 5,
+        vy: 3 + Math.random() * 4,
+        size: 6 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+      let frames = 0;
+      function step() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x, p.y, p.size, p.size * 0.6);
+        });
+        frames++;
+        if (frames < 75) requestAnimationFrame(step);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      requestAnimationFrame(step);
+    }
+
+    // Initialize UI on page load
+    window.addEventListener("DOMContentLoaded", () => {
+      const wbLabel = document.getElementById("wordBankCountLabel");
+      if (wbLabel) wbLabel.textContent = WORD_BANK.length;
+      const pdfCountEl = document.getElementById("countPdfWords");
+      if (pdfCountEl) pdfCountEl.textContent = WORD_BANK.filter((w) => w.source === "Grade I PDF").length;
+      renderSavedRoundsUI();
+      updateHeaderStats();
+    });
+  </script>
+</body>
+</html>
