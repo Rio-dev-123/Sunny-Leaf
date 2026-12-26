@@ -449,7 +449,7 @@
           <form id="spellingForm" onsubmit="handleSubmitAnswer(event)" class="space-y-4">
             <div>
               <label for="spellingInput" class="block text-sm font-extrabold text-slate-700 mb-1.5">
-                Type your spelling here (or tap the mic to spell aloud):
+                Type your spelling here:
               </label>
               <div class="flex items-stretch gap-2">
                 <input
@@ -458,21 +458,10 @@
                   autocomplete="off"
                   autocapitalize="none"
                   spellcheck="false"
-                  placeholder="Type or spell aloud..."
+                  placeholder="Type your spelling..."
                   class="flex-1 min-w-0 rounded-2xl border-2 border-leaf-300 focus:border-tangerine-500 focus:ring-4 focus:ring-tangerine-100 outline-none px-4 py-3.5 sm:py-4 font-game text-xl sm:text-2xl text-slate-800 bg-white transition-all"
                 />
-                <button
-                  id="micListenBtn"
-                  type="button"
-                  onclick="toggleLetterListening()"
-                  class="btn-3d-soft shrink-0 rounded-2xl px-4 sm:px-5 font-game text-sm sm:text-base font-bold text-leaf-700 flex items-center justify-center gap-1.5 cursor-pointer"
-                  title="Listen in real time for spoken letters"
-                >
-                  <span id="micIcon">🎙️</span>
-                  <span id="micLabel" class="hidden sm:inline">Speak</span>
-                </button>
               </div>
-              <p id="micStatusText" class="hidden mt-1.5 text-xs font-extrabold text-leaf-700"></p>
               <p id="inputValidationMsg" class="hidden mt-1.5 text-xs sm:text-sm font-extrabold text-tangerine-700"></p>
             </div>
 
@@ -1047,152 +1036,6 @@
     let isMuted = false;
     let particlesEnabled = true;
     let audioCtx = null;
-    let letterRecognizer = null;
-    let isListeningLetters = false;
-    let spokenLettersBase = "";
-
-    const SPOKEN_LETTER_MAP = {
-      a: "a", ay: "a", eh: "a",
-      b: "b", bee: "b", be: "b",
-      c: "c", see: "c", sea: "c",
-      d: "d", dee: "d",
-      e: "e", ee: "e",
-      f: "f", eff: "f",
-      g: "g", gee: "g",
-      h: "h", aitch: "h", haitch: "h",
-      i: "i", eye: "i",
-      j: "j", jay: "j",
-      k: "k", kay: "k", okay: "k",
-      l: "l", el: "l", ell: "l",
-      m: "m", em: "m",
-      n: "n", en: "n",
-      o: "o", oh: "o", owe: "o",
-      p: "p", pea: "p", pee: "p",
-      q: "q", cue: "q", queue: "q",
-      r: "r", are: "r", ar: "r",
-      s: "s", ess: "s",
-      t: "t", tea: "t", tee: "t",
-      u: "u", you: "u", yew: "u",
-      v: "v", vee: "v",
-      w: "w", doubleyou: "w",
-      x: "x", ex: "x",
-      y: "y", why: "y",
-      z: "z", zee: "z", zed: "z"
-    };
-
-    function parseSpokenToLetters(transcript) {
-      const cleaned = transcript.toLowerCase().replace(/double\s+you/g, "doubleyou").replace(/[^a-z\s]/g, " ").trim();
-      if (!cleaned) return "";
-      const tokens = cleaned.split(/\s+/);
-      let out = "";
-      for (const tok of tokens) {
-        if (SPOKEN_LETTER_MAP[tok]) {
-          out += SPOKEN_LETTER_MAP[tok];
-        } else if (tok.length === 1) {
-          out += tok;
-        } else {
-          out += tok;
-        }
-      }
-      return out;
-    }
-
-    function updateMicUI() {
-      const btn = document.getElementById("micListenBtn");
-      const icon = document.getElementById("micIcon");
-      const label = document.getElementById("micLabel");
-      const status = document.getElementById("micStatusText");
-      if (!btn) return;
-      if (isListeningLetters) {
-        btn.classList.remove("text-leaf-700", "border-leaf-200");
-        btn.classList.add("bg-tangerine-100", "text-tangerine-700", "border-tangerine-400", "animate-urgent");
-        if (icon) icon.textContent = "⏹️";
-        if (label) label.textContent = "Stop";
-        if (status) {
-          status.textContent = "🎙️ Listening for letters in real time... say each letter clearly!";
-          status.classList.remove("hidden", "text-tangerine-700");
-          status.classList.add("text-leaf-700");
-        }
-      } else {
-        btn.classList.add("text-leaf-700");
-        btn.classList.remove("bg-tangerine-100", "text-tangerine-700", "border-tangerine-400", "animate-urgent");
-        if (icon) icon.textContent = "🎙️";
-        if (label) label.textContent = "Speak";
-        if (status) status.classList.add("hidden");
-      }
-    }
-
-    function stopLetterListening() {
-      isListeningLetters = false;
-      if (letterRecognizer) {
-        try { letterRecognizer.stop(); } catch {}
-        letterRecognizer = null;
-      }
-      updateMicUI();
-    }
-
-    function toggleLetterListening() {
-      if (isListeningLetters) {
-        stopLetterListening();
-        return;
-      }
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const status = document.getElementById("micStatusText");
-      if (!SR) {
-        if (status) {
-          status.textContent = "Voice letter listening isn't supported in this browser. Try Chrome or Edge!";
-          status.classList.remove("hidden", "text-leaf-700");
-          status.classList.add("text-tangerine-700");
-        }
-        return;
-      }
-      if (state.answeredCurrent) return;
-      if ("speechSynthesis" in window) {
-        try { window.speechSynthesis.cancel(); } catch {}
-      }
-
-      const inputEl = document.getElementById("spellingInput");
-      spokenLettersBase = inputEl.value.trim();
-      letterRecognizer = new SR();
-      letterRecognizer.lang = "en-US";
-      letterRecognizer.continuous = true;
-      letterRecognizer.interimResults = true;
-
-      letterRecognizer.onresult = (event) => {
-        if (state.answeredCurrent) return;
-        let transcript = "";
-        for (let i = 0; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript + " ";
-        }
-        const parsed = parseSpokenToLetters(transcript);
-        inputEl.value = spokenLettersBase + parsed;
-      };
-
-      letterRecognizer.onerror = (event) => {
-        if (status && event.error !== "aborted") {
-          status.textContent = `Mic error: ${event.error}. Please allow microphone access or type your answer.`;
-          status.classList.remove("hidden", "text-leaf-700");
-          status.classList.add("text-tangerine-700");
-        }
-        isListeningLetters = false;
-        updateMicUI();
-      };
-
-      letterRecognizer.onend = () => {
-        isListeningLetters = false;
-        letterRecognizer = null;
-        updateMicUI();
-      };
-
-      try {
-        isListeningLetters = true;
-        updateMicUI();
-        letterRecognizer.start();
-      } catch {
-        isListeningLetters = false;
-        updateMicUI();
-      }
-    }
 
     function toggleParticles() {
       particlesEnabled = !particlesEnabled;
@@ -1560,7 +1403,6 @@
 
     function loadWordAtIndex(idx) {
       clearTimer();
-      stopLetterListening();
       if (idx >= state.wordQueue.length) {
         if (!state.isPracticeMissedMode && state.selectedMode === "endless") {
           state.wordQueue = state.wordQueue.concat(buildWordQueue("endless"));
@@ -1608,17 +1450,14 @@
       document.getElementById("clueBox").classList.toggle("hidden", !showHintDefault);
       document.getElementById("hintBtnText").textContent = showHintDefault ? "Hide Clue" : "Show Clue";
 
-      // Auto-speak if enabled and start timer + mic right after AI finishes speaking
+      // Auto-speak if enabled and start timer right after AI finishes speaking
       const autoSpeak = document.getElementById("autoSpeakToggle").checked;
       if (autoSpeak && !isMuted) {
-        document.getElementById("speechStatus").textContent = "✨ Listen closely — timer & mic start after the word is read!";
+        document.getElementById("speechStatus").textContent = "✨ Listen closely — timer starts after the word is read!";
         setTimeout(() => {
           speakCurrentWord(1.0, () => {
             if (!state.answeredCurrent && state.timerId === null) {
               startTimer();
-            }
-            if (!state.answeredCurrent && !isListeningLetters) {
-              toggleLetterListening();
             }
           });
         }, 220);
@@ -1665,7 +1504,6 @@
 
       validationMsg.classList.add("hidden");
       clearTimer();
-      stopLetterListening();
       state.answeredCurrent = true;
       inputEl.disabled = true;
 
@@ -1894,7 +1732,6 @@
 
     function returnToLobby() {
       clearTimer();
-      stopLetterListening();
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       state.currentWordObj = null;
       updateHeaderStats();
