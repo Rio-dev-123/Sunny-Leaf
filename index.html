@@ -269,9 +269,37 @@
             Listen closely to each word, beat the <span class="text-tangerine-600 font-extrabold">15-second timer</span>, and submit your spelling! Earn extra marks for quick answers and hot streaks.
           </p>
 
+          <!-- Input Style Selector: Typing vs Verbal -->
+          <div class="mb-5">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-tangerine-700 mb-2">
+              Choose Input Style
+            </div>
+            <div class="inline-flex rounded-2xl bg-leaf-50 border-2 border-leaf-200 p-1 gap-1">
+              <button
+                type="button"
+                id="styleTypingBtn"
+                onclick="selectInputStyle('typing')"
+                class="px-4 py-2 rounded-xl font-game text-sm sm:text-base font-bold transition-all cursor-pointer bg-leaf-600 text-white shadow-sm"
+              >
+                ⌨️ Typing Mode
+              </button>
+              <button
+                type="button"
+                id="styleVerbalBtn"
+                onclick="selectInputStyle('verbal')"
+                class="px-4 py-2 rounded-xl font-game text-sm sm:text-base font-bold transition-all cursor-pointer text-slate-700 hover:bg-leaf-100"
+              >
+                🎙️ Verbal Mode
+              </button>
+            </div>
+            <p id="inputStyleHint" class="text-[11px] sm:text-xs font-bold text-slate-500 mt-1.5">
+              Type each word using your keyboard.
+            </p>
+          </div>
+
           <!-- Round Length / Game Mode Selector -->
           <div class="mb-6">
-            <div class="text-xs font-extrabold uppercase tracking-wider text-leaf-700 mb-2.5">
+            <div id="modeSelectorLabel" class="text-xs font-extrabold uppercase tracking-wider text-leaf-700 mb-2.5">
               Choose Your Challenge Mode
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
@@ -449,7 +477,7 @@
           <form id="spellingForm" onsubmit="handleSubmitAnswer(event)" class="space-y-4">
             <div>
               <label for="spellingInput" class="block text-sm font-extrabold text-slate-700 mb-1.5">
-                Type your spelling here:
+                <span id="spellingInputLabel">Type your spelling here:</span>
               </label>
               <div class="flex items-stretch gap-2">
                 <input
@@ -461,7 +489,27 @@
                   placeholder="Type your spelling..."
                   class="flex-1 min-w-0 rounded-2xl border-2 border-leaf-300 focus:border-tangerine-500 focus:ring-4 focus:ring-tangerine-100 outline-none px-4 py-3.5 sm:py-4 font-game text-xl sm:text-2xl text-slate-800 bg-white transition-all"
                 />
+                <button
+                  id="verbalMicBtn"
+                  type="button"
+                  onclick="toggleVerbalListening()"
+                  class="hidden btn-3d-orange rounded-2xl px-4 py-3 font-game text-sm sm:text-base font-bold text-white flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  title="Start or stop listening for spoken letters"
+                >
+                  <span id="verbalMicIcon">🎙️</span>
+                  <span id="verbalMicLabel">Speak</span>
+                </button>
+                <button
+                  id="verbalClearBtn"
+                  type="button"
+                  onclick="clearVerbalSpelling()"
+                  class="hidden btn-3d-soft rounded-2xl px-3 py-3 font-extrabold text-xs sm:text-sm text-slate-600 shrink-0 cursor-pointer"
+                  title="Clear spoken letters"
+                >
+                  ⌫
+                </button>
               </div>
+              <p id="verbalStatusText" class="hidden mt-1.5 text-xs font-bold text-leaf-700"></p>
               <p id="inputValidationMsg" class="hidden mt-1.5 text-xs sm:text-sm font-extrabold text-tangerine-700"></p>
             </div>
 
@@ -1188,6 +1236,7 @@
 
     const state = {
       selectedMode: 10,
+      inputStyle: "typing", // "typing" or "verbal"
       isPracticeMissedMode: false,
       wordQueue: [],
       currentIndex: 0,
@@ -1205,13 +1254,240 @@
       currentFilter: "all"
     };
 
-    function shuffleArray(arr) {
-      const copy = arr.slice();
-      for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
+    // ------------------------------------------------------------------
+    // VERBAL MODE: REAL-TIME SPOKEN LETTER RECOGNITION
+    // ------------------------------------------------------------------
+    const SPOKEN_LETTER_MAP = {
+      a: "a", ay: "a", hey: "a",
+      b: "b", bee: "b", be: "b",
+      c: "c", see: "c", sea: "c",
+      d: "d", dee: "d",
+      e: "e", ee: "e",
+      f: "f", eff: "f", ef: "f",
+      g: "g", gee: "g",
+      h: "h", aitch: "h",
+      i: "i", eye: "i", aye: "i",
+      j: "j", jay: "j",
+      k: "k", kay: "k",
+      l: "l", el: "l", ell: "l",
+      m: "m", em: "m",
+      n: "n", en: "n",
+      o: "o", oh: "o",
+      p: "p", pee: "p",
+      q: "q", cue: "q", queue: "q",
+      r: "r", are: "r", ar: "r",
+      s: "s", ess: "s", es: "s",
+      t: "t", tee: "t", tea: "t",
+      u: "u", you: "u", yoo: "u",
+      v: "v", vee: "v",
+      w: "w", "double u": "w", "double you": "w", doubleu: "w",
+      x: "x", ex: "x",
+      y: "y", why: "y",
+      z: "z", zee: "z", zed: "z"
+    };
+
+    let verbalRecognition = null;
+    let isVerbalListening = false;
+
+    function parseSpokenToLettersOnly(transcript) {
+      let text = String(transcript || "").toLowerCase().trim();
+      if (!text) return "";
+      text = text.replace(/double\s+(you|u)/g, "doubleu");
+      const tokens = text.split(/[^a-z]+/).filter(Boolean);
+      let letters = "";
+      for (const tok of tokens) {
+        if (SPOKEN_LETTER_MAP[tok]) {
+          letters += SPOKEN_LETTER_MAP[tok];
+        } else if (tok.length === 1 && /^[a-z]$/.test(tok)) {
+          letters += tok;
+        }
+        // Ignore whole words — only single letters & letter names are accepted
       }
-      return copy;
+      return letters;
+    }
+
+    function updateVerbalMicUI(listening, message = "") {
+      const btn = document.getElementById("verbalMicBtn");
+      const icon = document.getElementById("verbalMicIcon");
+      const label = document.getElementById("verbalMicLabel");
+      const status = document.getElementById("verbalStatusText");
+      if (btn) {
+        btn.classList.toggle("animate-pulse", listening);
+      }
+      if (icon) icon.textContent = listening ? "🔴" : "🎙️";
+      if (label) label.textContent = listening ? "Stop" : "Speak";
+      if (status && state.inputStyle === "verbal") {
+        status.classList.remove("hidden");
+        if (message) {
+          status.textContent = message;
+        } else {
+          status.textContent = listening
+            ? "🎙️ Listening for letters only... say each letter clearly (e.g., C - A - T)"
+            : "Tap 'Speak' to spell the word out loud letter by letter.";
+        }
+      }
+    }
+
+    function stopVerbalListening() {
+      isVerbalListening = false;
+      if (verbalRecognition) {
+        try { verbalRecognition.stop(); } catch {}
+        verbalRecognition = null;
+      }
+      updateVerbalMicUI(false);
+    }
+
+    function startVerbalListening() {
+      if (state.inputStyle !== "verbal" || state.answeredCurrent) return;
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        updateVerbalMicUI(false, "⚠️ Voice recognition isn't supported in this browser. Try Chrome or Edge, or type below.");
+        return;
+      }
+      if (isVerbalListening) return;
+
+      const beginRecognition = () => {
+        if (state.answeredCurrent || state.inputStyle !== "verbal" || isVerbalListening) return;
+        try {
+          const rec = new SpeechRec();
+          rec.lang = "en-US";
+          rec.continuous = true;
+          rec.interimResults = true;
+          rec.maxAlternatives = 3;
+          let confirmedLetters = "";
+          rec.onstart = () => {
+            isVerbalListening = true;
+            const inputEl = document.getElementById("spellingInput");
+            confirmedLetters = inputEl ? inputEl.value : "";
+            updateVerbalMicUI(true);
+          };
+          rec.onresult = (event) => {
+            if (state.answeredCurrent) return;
+            const inputEl = document.getElementById("spellingInput");
+            let finalAdded = "";
+            let interimAdded = "";
+            let rawHeard = "";
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const res = event.results[i];
+              const transcript = res[0].transcript;
+              rawHeard = transcript.trim();
+              let parsed = parseSpokenToLettersOnly(transcript);
+              // Check alternative transcripts if the top guess wasn't a letter
+              if (!parsed && res.length > 1) {
+                for (let a = 1; a < res.length; a++) {
+                  parsed = parseSpokenToLettersOnly(res[a].transcript);
+                  if (parsed) break;
+                }
+              }
+              if (res.isFinal) {
+                finalAdded += parsed;
+              } else {
+                interimAdded += parsed;
+              }
+            }
+            if (finalAdded) {
+              confirmedLetters += finalAdded;
+            }
+            if (inputEl && (finalAdded || interimAdded)) {
+              inputEl.value = confirmedLetters + interimAdded;
+              const display = (finalAdded || interimAdded).toUpperCase();
+              updateVerbalMicUI(true, `🎙️ Heard letters: "${display}" — keep spelling!`);
+            } else if (rawHeard && event.results[event.results.length - 1]?.isFinal) {
+              updateVerbalMicUI(true, `🎙️ Heard "${rawHeard}" (ignored — say one letter at a time like "A", "B", "C")`);
+            }
+          };
+          rec.onerror = (e) => {
+            if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+              isVerbalListening = false;
+              updateVerbalMicUI(false, "⚠️ Microphone permission denied. Allow mic access in your browser bar and tap Speak.");
+            } else if (e.error === "audio-capture") {
+              isVerbalListening = false;
+              updateVerbalMicUI(false, "⚠️ No microphone detected. Check your mic connection or type below.");
+            } else if (e.error === "network") {
+              isVerbalListening = false;
+              updateVerbalMicUI(false, "⚠️ Speech recognition needs an internet connection in this browser.");
+            } else if (e.error === "no-speech") {
+              updateVerbalMicUI(true, "🎙️ Still listening... say each letter clearly closer to the mic.");
+            }
+          };
+          rec.onend = () => {
+            if (isVerbalListening && !state.answeredCurrent && state.inputStyle === "verbal") {
+              setTimeout(() => {
+                if (isVerbalListening && !state.answeredCurrent && state.inputStyle === "verbal") {
+                  try { rec.start(); } catch { isVerbalListening = false; updateVerbalMicUI(false); }
+                }
+              }, 180);
+            } else {
+              isVerbalListening = false;
+              updateVerbalMicUI(false);
+            }
+          };
+          verbalRecognition = rec;
+          rec.start();
+        } catch {
+          isVerbalListening = false;
+          updateVerbalMicUI(false, "⚠️ Could not start microphone. Try tapping 'Speak'.");
+        }
+      };
+
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        navigator.mediaDevices.getUserMedia({ audio: true })
+          .then((stream) => {
+            stream.getTracks().forEach((t) => t.stop());
+            beginRecognition();
+          })
+          .catch(() => {
+            isVerbalListening = false;
+            updateVerbalMicUI(false, "⚠️ Microphone permission blocked. Allow mic access in your browser settings and tap Speak.");
+          });
+      } else {
+        beginRecognition();
+      }
+    }
+
+    function toggleVerbalListening() {
+      if (isVerbalListening) {
+        stopVerbalListening();
+      } else {
+        startVerbalListening();
+      }
+    }
+
+    function clearVerbalSpelling() {
+      const inputEl = document.getElementById("spellingInput");
+      if (inputEl && !inputEl.disabled) {
+        inputEl.value = inputEl.value.slice(0, -1);
+      }
+    }
+
+    function selectInputStyle(style) {
+      state.inputStyle = style === "verbal" ? "verbal" : "typing";
+      const typingBtn = document.getElementById("styleTypingBtn");
+      const verbalBtn = document.getElementById("styleVerbalBtn");
+      const hint = document.getElementById("inputStyleHint");
+      const modeLabel = document.getElementById("modeSelectorLabel");
+      const isVerbal = state.inputStyle === "verbal";
+
+      if (typingBtn) {
+        typingBtn.className = `px-4 py-2 rounded-xl font-game text-sm sm:text-base font-bold transition-all cursor-pointer ${
+          !isVerbal ? "bg-leaf-600 text-white shadow-sm" : "text-slate-700 hover:bg-leaf-100"
+        }`;
+      }
+      if (verbalBtn) {
+        verbalBtn.className = `px-4 py-2 rounded-xl font-game text-sm sm:text-base font-bold transition-all cursor-pointer ${
+          isVerbal ? "bg-tangerine-500 text-white shadow-sm" : "text-slate-700 hover:bg-tangerine-100"
+        }`;
+      }
+      if (hint) {
+        hint.textContent = isVerbal
+          ? "Spell each word out loud letter by letter using your microphone!"
+          : "Type each word using your keyboard.";
+      }
+      if (modeLabel) {
+        modeLabel.textContent = isVerbal
+          ? "Choose Your Verbal Challenge Mode"
+          : "Choose Your Challenge Mode";
+      }
     }
 
     function loadSavedRounds() {
@@ -1219,12 +1495,14 @@
         const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
         if (!Array.isArray(parsed)) return [];
-        const getTimestamp = (r) => {
-          if (typeof r.id === "number" && r.id > 1000000000000) return r.id;
-          const d = new Date(r.date || 0).getTime();
-          return isNaN(d) ? 0 : d;
+        const getTs = (r) => {
+          if (typeof r.id === "number" && Number.isFinite(r.id)) return r.id;
+          const d = r.date ? new Date(r.date).getTime() : 0;
+          return Number.isFinite(d) ? d : 0;
         };
-        return parsed.sort((a, b) => getTimestamp(b) - getTimestamp(a));
+        return parsed
+          .filter((r) => r && typeof r === "object")
+          .sort((a, b) => getTs(b) - getTs(a));
       } catch {
         return [];
       }
@@ -1290,6 +1568,15 @@
       return chosen;
     }
 
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
     function buildWordQueue(mode, customWords = null) {
       if (customWords && customWords.length > 0) {
         return shuffleArray(customWords);
@@ -1298,6 +1585,107 @@
         return weightedSampleWithoutReplacement(WORD_BANK, WORD_BANK.length);
       }
       return weightedSampleWithoutReplacement(WORD_BANK, Number(mode) || 10);
+    }
+
+    function loadWordAtIndex(index) {
+      clearTimer();
+      stopVerbalListening();
+
+      if (index >= state.wordQueue.length) {
+        if (!state.isPracticeMissedMode && state.selectedMode === "endless") {
+          state.wordQueue = state.wordQueue.concat(
+            weightedSampleWithoutReplacement(WORD_BANK, WORD_BANK.length)
+          );
+        } else {
+          showSummaryScreen();
+          return;
+        }
+      }
+
+      state.currentIndex = index;
+      state.currentWordObj = state.wordQueue[index];
+      state.answeredCurrent = false;
+      state.timeExpired = false;
+
+      // Update word number & streak pill
+      const numEl = document.getElementById("currentWordNumber");
+      if (numEl) numEl.textContent = index + 1;
+      const streakPill = document.getElementById("streakBadgePill");
+      const inlineStreak = document.getElementById("inlineStreakCount");
+      if (streakPill && inlineStreak) {
+        inlineStreak.textContent = state.streak;
+        streakPill.classList.toggle("hidden", state.streak < 2);
+      }
+
+      // Reset banners & feedback
+      const timeUpBanner = document.getElementById("timeUpBanner");
+      if (timeUpBanner) timeUpBanner.classList.add("hidden");
+      const feedbackCard = document.getElementById("feedbackCard");
+      if (feedbackCard) feedbackCard.classList.add("hidden");
+      const validationMsg = document.getElementById("inputValidationMsg");
+      if (validationMsg) validationMsg.classList.add("hidden");
+
+      // Reset input & buttons
+      const inputEl = document.getElementById("spellingInput");
+      if (inputEl) {
+        inputEl.value = "";
+        inputEl.disabled = false;
+      }
+      const submitBtn = document.getElementById("submitAnswerBtn");
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove("opacity-60", "cursor-not-allowed");
+      }
+
+      // Configure Verbal vs Typing controls
+      const isVerbal = state.inputStyle === "verbal";
+      const micBtn = document.getElementById("verbalMicBtn");
+      const clearBtn = document.getElementById("verbalClearBtn");
+      const verbalStatus = document.getElementById("verbalStatusText");
+      const inputLabel = document.getElementById("spellingInputLabel");
+      if (micBtn) micBtn.classList.toggle("hidden", !isVerbal);
+      if (clearBtn) clearBtn.classList.toggle("hidden", !isVerbal);
+      if (verbalStatus) verbalStatus.classList.toggle("hidden", !isVerbal);
+      if (inputLabel) {
+        inputLabel.textContent = isVerbal
+          ? "Spell out loud letter by letter (or type here):"
+          : "Type your spelling here:";
+      }
+
+      // Clue setup
+      const showHint = document.getElementById("showHintToggle")?.checked;
+      const clueBox = document.getElementById("clueBox");
+      const hintBtnText = document.getElementById("hintBtnText");
+      const word = state.currentWordObj.word;
+      const clueLen = document.getElementById("clueLength");
+      const clueSyll = document.getElementById("clueSyllables");
+      const clueTxt = document.getElementById("clueText");
+      if (clueLen) clueLen.textContent = word.length;
+      if (clueSyll) {
+        const roughSyllables = (word.toLowerCase().match(/[aeiouy]+/g) || []).length || 1;
+        clueSyll.textContent = roughSyllables;
+      }
+      if (clueTxt) clueTxt.textContent = state.currentWordObj.clue || "Listen carefully and spell it out!";
+      if (clueBox) clueBox.classList.toggle("hidden", !showHint);
+      if (hintBtnText) hintBtnText.textContent = showHint ? "Hide Clue" : "Show Clue";
+
+      updateHeaderStats();
+      startTimer();
+
+      if (inputEl && !isVerbal) {
+        setTimeout(() => inputEl.focus(), 60);
+      }
+
+      const autoSpeak = document.getElementById("autoSpeakToggle")?.checked;
+      if (autoSpeak && !isMuted) {
+        speakCurrentWord(1.0, () => {
+          if (isVerbal && !state.answeredCurrent) {
+            startVerbalListening();
+          }
+        });
+      } else if (isVerbal) {
+        updateVerbalMicUI(false);
+      }
     }
 
     function selectMode(mode) {
@@ -1386,84 +1774,36 @@
     }
 
     function startCompetition(customWords = null) {
-      clearTimer();
-      state.isPracticeMissedMode = Boolean(customWords && customWords.length > 0);
-      state.wordQueue = buildWordQueue(state.selectedMode, customWords);
-      state.currentIndex = 0;
-      state.totalScore = 0;
-      state.streak = 0;
-      state.bestStreak = 0;
-      state.correctCount = 0;
-      state.answeredCount = 0;
-      state.results = [];
-      state.currentFilter = "Grade I PDF";
-      showScreen("gameScreen");
-      loadWordAtIndex(0);
-    }
+      const beginGame = () => {
+        clearTimer();
+        state.isPracticeMissedMode = Boolean(customWords && customWords.length > 0);
+        state.wordQueue = buildWordQueue(state.selectedMode, customWords);
+        state.currentIndex = 0;
+        state.totalScore = 0;
+        state.streak = 0;
+        state.bestStreak = 0;
+        state.correctCount = 0;
+        state.answeredCount = 0;
+        state.results = [];
+        state.currentFilter = "Grade I PDF";
+        showScreen("gameScreen");
+        loadWordAtIndex(0);
+      };
 
-    function loadWordAtIndex(idx) {
-      clearTimer();
-      if (idx >= state.wordQueue.length) {
-        if (!state.isPracticeMissedMode && state.selectedMode === "endless") {
-          state.wordQueue = state.wordQueue.concat(buildWordQueue("endless"));
-        } else {
-          showSummaryScreen();
-          return;
-        }
-      }
-      state.currentIndex = idx;
-      state.currentWordObj = state.wordQueue[idx];
-      state.answeredCurrent = false;
-      state.timeLeft = ROUND_DURATION_SECONDS;
-      state.timeExpired = false;
-
-      document.getElementById("currentWordNumber").textContent = idx + 1;
-      document.getElementById("timeUpBanner").classList.add("hidden");
-      document.getElementById("feedbackCard").classList.add("hidden");
-      document.getElementById("inputValidationMsg").classList.add("hidden");
-
-      const inputEl = document.getElementById("spellingInput");
-      inputEl.value = "";
-      inputEl.disabled = false;
-      inputEl.focus();
-
-      const submitBtn = document.getElementById("submitAnswerBtn");
-      submitBtn.disabled = false;
-      submitBtn.classList.remove("opacity-60", "cursor-not-allowed");
-
-      const streakBadge = document.getElementById("streakBadgePill");
-      if (state.streak >= 2) {
-        streakBadge.classList.remove("hidden");
-        document.getElementById("inlineStreakCount").textContent = state.streak;
-      } else {
-        streakBadge.classList.add("hidden");
-      }
-
-      // Hint setup
-      const showHintDefault = document.getElementById("showHintToggle").checked;
-      document.getElementById("clueLength").textContent = state.currentWordObj.word.length;
-      document.getElementById("clueSyllables").textContent = Math.max(
-        1,
-        (state.currentWordObj.word.toLowerCase().match(/[aeiouy]+/g) || []).length
-      );
-      document.getElementById("clueText").textContent = state.currentWordObj.clue;
-      document.getElementById("clueBox").classList.toggle("hidden", !showHintDefault);
-      document.getElementById("hintBtnText").textContent = showHintDefault ? "Hide Clue" : "Show Clue";
-
-      // Auto-speak if enabled and start timer right after AI finishes speaking
-      const autoSpeak = document.getElementById("autoSpeakToggle").checked;
-      if (autoSpeak && !isMuted) {
-        document.getElementById("speechStatus").textContent = "✨ Listen closely — timer starts after the word is read!";
-        setTimeout(() => {
-          speakCurrentWord(1.0, () => {
-            if (!state.answeredCurrent && state.timerId === null) {
-              startTimer();
-            }
+      // If Verbal Mode is selected, request microphone permission on Start click before launching
+      if (state.inputStyle === "verbal" && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        navigator.mediaDevices.getUserMedia({ audio: true })
+          .then((stream) => {
+            stream.getTracks().forEach((t) => t.stop());
+            beginGame();
+          })
+          .catch(() => {
+            // Still start the game so the player can see the mic notice or tap Speak/type
+            beginGame();
+            updateVerbalMicUI(false, "⚠️ Microphone access wasn't granted. Allow mic access in your browser bar and tap Speak.");
           });
-        }, 220);
       } else {
-        document.getElementById("speechStatus").textContent = "Tap 'Say Word' to hear the word!";
-        startTimer();
+        beginGame();
       }
     }
 
@@ -1504,6 +1844,7 @@
 
       validationMsg.classList.add("hidden");
       clearTimer();
+      stopVerbalListening();
       state.answeredCurrent = true;
       inputEl.disabled = true;
 
@@ -1702,13 +2043,16 @@
     }
 
     function showSummaryScreen() {
-      clearTimer();
-      const total = state.answeredCount;
-      const pct = total > 0 ? Math.round((state.correctCount / total) * 100) : 0;
+      const pct = state.answeredCount > 0 ? Math.round((state.correctCount / state.answeredCount) * 100) : 0;
+      const modePrefix = state.inputStyle === "verbal" ? "Verbal • " : "";
       const roundObj = {
         id: Date.now(),
         date: new Date().toLocaleString(),
-        mode: state.isPracticeMissedMode ? "Missed Practice" : state.selectedMode === "endless" ? "Endless Bee" : `${state.selectedMode}-Word Round`,
+        mode: state.isPracticeMissedMode
+          ? `${modePrefix}Missed Practice`
+          : state.selectedMode === "endless"
+            ? `${modePrefix}Endless Bee`
+            : `${modePrefix}${state.selectedMode}-Word Round`,
         totalScore: state.totalScore,
         correctCount: state.correctCount,
         answeredCount: state.answeredCount,
@@ -1732,6 +2076,7 @@
 
     function returnToLobby() {
       clearTimer();
+      stopVerbalListening();
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       state.currentWordObj = null;
       updateHeaderStats();
