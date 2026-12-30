@@ -18,7 +18,7 @@
             display: ['Fredoka', 'Nunito', 'sans-serif'],
             body: ['Nunito', 'sans-serif'],
           },
-          colors: {
+          colors: {f
             leaf: {
               50: '#f0fdf4',
               100: '#dcfce7',
@@ -1079,22 +1079,38 @@
     addWordsToBank(PDF_WORDS, "Grade I PDF");
 
     // ------------------------------------------------------------------
-    // 2. SOUND EFFECTS (Web Audio API) & SPEECH
+    // GLOBAL CONSTANTS, STATE & SOUND EFFECTS
     // ------------------------------------------------------------------
+    const ROUND_DURATION_SECONDS = 15;
+    const HISTORY_STORAGE_KEY = "sunnyLeafSpellBeeRounds_v1";
     let isMuted = false;
     let particlesEnabled = true;
+
+    const state = {
+      inputStyle: "typing",
+      selectedMode: 10,
+      isPracticeMissedMode: false,
+      wordQueue: [],
+      currentIndex: 0,
+      currentWordObj: null,
+      answeredCurrent: false,
+      timeLeft: ROUND_DURATION_SECONDS,
+      timeExpired: false,
+      timerId: null,
+      timerDelayId: null,
+      totalScore: 0,
+      streak: 0,
+      bestStreak: 0,
+      correctCount: 0,
+      answeredCount: 0,
+      results: [],
+      currentFilter: "Grade I PDF"
+    };
+
     let audioCtx = null;
-
-    function toggleParticles() {
-      particlesEnabled = !particlesEnabled;
-      document.getElementById("particlesIcon").textContent = particlesEnabled ? "✨" : "🚫";
-      document.getElementById("particlesLabel").textContent = particlesEnabled ? "Particles On" : "Particles Off";
-    }
-
-    function ensureAudioCtx() {
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
+    function getAudioCtx() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       }
       if (audioCtx && audioCtx.state === "suspended") {
         audioCtx.resume().catch(() => {});
@@ -1102,9 +1118,9 @@
       return audioCtx;
     }
 
-    function playTone(freq, duration = 0.12, type = "sine", volume = 0.12, delay = 0) {
+    function playTone(freq, duration = 0.14, type = "sine", volume = 0.08, delay = 0) {
       if (isMuted) return;
-      const ctx = ensureAudioCtx();
+      const ctx = getAudioCtx();
       if (!ctx) return;
       try {
         const osc = ctx.createOscillator();
@@ -1121,178 +1137,136 @@
     }
 
     function playCorrectSound() {
-      playTone(523.25, 0.12, "triangle", 0.14, 0);
-      playTone(659.25, 0.12, "triangle", 0.14, 0.1);
-      playTone(783.99, 0.22, "triangle", 0.16, 0.2);
+      playTone(523.25, 0.12, "triangle", 0.1, 0);
+      playTone(659.25, 0.12, "triangle", 0.1, 0.09);
+      playTone(783.99, 0.22, "triangle", 0.12, 0.18);
     }
 
     function playWrongSound() {
-      playTone(260, 0.16, "sawtooth", 0.08, 0);
-      playTone(210, 0.22, "sawtooth", 0.08, 0.14);
+      playTone(260, 0.18, "sawtooth", 0.07, 0);
+      playTone(210, 0.24, "sawtooth", 0.06, 0.14);
     }
 
     function playTickSound() {
-      playTone(880, 0.05, "sine", 0.06, 0);
+      playTone(880, 0.05, "sine", 0.05, 0);
     }
 
     function playTimeUpSound() {
-      playTone(392, 0.15, "square", 0.07, 0);
-      playTone(330, 0.15, "square", 0.07, 0.16);
-      playTone(262, 0.28, "square", 0.07, 0.32);
+      playTone(392, 0.18, "square", 0.06, 0);
+      playTone(311, 0.28, "square", 0.06, 0.16);
     }
 
     function toggleMute() {
       isMuted = !isMuted;
+      const icon = document.getElementById("muteIcon");
+      const label = document.getElementById("muteLabel");
+      if (icon) icon.textContent = isMuted ? "🔇" : "🔊";
+      if (label) label.textContent = isMuted ? "Muted" : "Sound On";
       if (isMuted && "speechSynthesis" in window) {
-        try { window.speechSynthesis.cancel(); } catch {}
+        window.speechSynthesis.cancel();
       }
-      document.getElementById("muteIcon").textContent = isMuted ? "🔇" : "🔊";
-      document.getElementById("muteLabel").textContent = isMuted ? "Muted" : "Sound On";
     }
 
-    let cachedVoices = [];
-    function loadBrowserVoices() {
-      if (!("speechSynthesis" in window)) return [];
-      const voices = window.speechSynthesis.getVoices() || [];
-      if (voices.length > 0) cachedVoices = voices;
-      return cachedVoices;
-    }
-
-    if ("speechSynthesis" in window) {
-      loadBrowserVoices();
-      window.speechSynthesis.onvoiceschanged = () => loadBrowserVoices();
-    }
-
-    function getVoiceProfile() {
-      return { pitch: 1.22, rateMult: 1.04, prefer: ["tessa", "emma", "libby", "google us english"] };
-    }
-
-    function getSelectedBrowserVoice(profile) {
-      const voices = loadBrowserVoices();
-      const english = voices.filter((v) => /^en/i.test(v.lang));
-      const pool = english.length > 0 ? english : voices;
-      if (pool.length === 0) return null;
-      for (const name of profile.prefer) {
-        const match = pool.find((v) => v.name.toLowerCase().includes(name));
-        if (match) return match;
-      }
-      return pool[0];
-    }
-
-    function speakWordText(word, rate = 1.0, onFinish = null) {
+    // ------------------------------------------------------------------
+    // AUDIO & TEXT-TO-SPEECH HELPERS
+    // ------------------------------------------------------------------
+    function speakWordText(word, rate = 1.0, onDone = null) {
+      const statusEl = document.getElementById("speechStatus");
       if (isMuted || !("speechSynthesis" in window)) {
-        if (onFinish) onFinish();
+        if (statusEl) statusEl.textContent = isMuted ? "Sound is muted." : "Audio not supported in this browser.";
+        if (typeof onDone === "function") onDone();
         return;
       }
+
       try {
         window.speechSynthesis.cancel();
-        const profile = getVoiceProfile();
-        const utter = new SpeechSynthesisUtterance(word);
-        const chosenVoice = getSelectedBrowserVoice(profile);
-        if (chosenVoice) {
-          utter.voice = chosenVoice;
-          utter.lang = chosenVoice.lang || "en-US";
-        } else {
-          utter.lang = "en-US";
-        }
-        utter.pitch = profile.pitch;
-        utter.rate = Math.max(0.55, Math.min(1.5, rate * profile.rateMult));
+        const utter = new SpeechSynthesisUtterance(String(word || ""));
+        utter.rate = rate;
+        utter.pitch = 1.05;
+        utter.volume = 1.0;
+
         let finished = false;
-        const done = () => {
+        const doneOnce = () => {
           if (finished) return;
           finished = true;
-          if (onFinish) onFinish();
+          if (statusEl) statusEl.textContent = "";
+          if (typeof onDone === "function") onDone();
         };
-        utter.onend = done;
-        utter.onerror = done;
+
+        utter.onstart = () => {
+          if (statusEl) {
+            statusEl.textContent = rate < 0.9 ? "🐢 Speaking slowly..." : "🔊 Speaking word...";
+          }
+        };
+        utter.onend = doneOnce;
+        utter.onerror = doneOnce;
+
         window.speechSynthesis.speak(utter);
-        // Fallback safety timer in case browser does not fire onend
-        setTimeout(done, Math.max(2200, word.length * 260));
-      } catch (err) {
-        if (onFinish) onFinish();
+        // Safety fallback in case a browser never fires onend
+        setTimeout(doneOnce, 3500);
+      } catch {
+        if (typeof onDone === "function") onDone();
       }
     }
 
-    function speakCurrentWord(rate = 1.0, onFinish = null) {
+    function toggleParticles() {
+      particlesEnabled = !particlesEnabled;
+      const icon = document.getElementById("particlesIcon");
+      const label = document.getElementById("particlesLabel");
+      if (icon) icon.textContent = particlesEnabled ? "✨" : "🚫";
+      if (label) label.textContent = particlesEnabled ? "Particles On" : "Particles Off";
+    }
+
+    function speakCurrentWord(rate = 1.0, onDone = null) {
       if (!state.currentWordObj) {
-        if (onFinish) onFinish();
+        if (typeof onDone === "function") onDone();
         return;
       }
-      const statusEl = document.getElementById("speechStatus");
-      if (statusEl) statusEl.textContent = "🔊 Speaking word...";
-      speakWordText(state.currentWordObj.word, rate, () => {
-        if (statusEl && !state.answeredCurrent) {
-          statusEl.textContent = "Listen again or type your spelling below!";
-        }
-        if (onFinish) onFinish();
-      });
+      speakWordText(state.currentWordObj.word, rate, onDone);
     }
 
     // ------------------------------------------------------------------
-    // 3. GAME STATE, TIMER ENGINE & PERSISTENT HISTORY
-    // ------------------------------------------------------------------
-    const ROUND_DURATION_SECONDS = 15;
-    const HISTORY_STORAGE_KEY = "sunny_leaf_spell_bee_rounds_v1";
-
-    const state = {
-      selectedMode: 10,
-      inputStyle: "typing", // "typing" or "verbal"
-      isPracticeMissedMode: false,
-      wordQueue: [],
-      currentIndex: 0,
-      currentWordObj: null,
-      totalScore: 0,
-      streak: 0,
-      bestStreak: 0,
-      correctCount: 0,
-      answeredCount: 0,
-      answeredCurrent: false,
-      timeLeft: ROUND_DURATION_SECONDS,
-      timeExpired: false,
-      timerId: null,
-      results: [],
-      currentFilter: "all"
-    };
-
-    // ------------------------------------------------------------------
-    // VERBAL MODE: REAL-TIME SPOKEN LETTER RECOGNITION
+    // VERBAL MODE: REAL-TIME SPOKEN LETTER RECOGNITION (en-IN Tuned)
     // ------------------------------------------------------------------
     const SPOKEN_LETTER_MAP = {
-      a: "a", ay: "a", hey: "a",
+      a: "a", ay: "a", hey: "a", eh: "a", ye: "a",
       b: "b", bee: "b", be: "b",
-      c: "c", see: "c", sea: "c",
-      d: "d", dee: "d",
+      c: "c", see: "c", sea: "c", si: "c",
+      d: "d", dee: "d", di: "d",
       e: "e", ee: "e",
-      f: "f", eff: "f", ef: "f",
-      g: "g", gee: "g",
-      h: "h", aitch: "h",
-      i: "i", eye: "i", aye: "i",
-      j: "j", jay: "j",
-      k: "k", kay: "k",
-      l: "l", el: "l", ell: "l",
-      m: "m", em: "m",
-      n: "n", en: "n",
-      o: "o", oh: "o",
-      p: "p", pee: "p",
-      q: "q", cue: "q", queue: "q",
-      r: "r", are: "r", ar: "r",
-      s: "s", ess: "s", es: "s",
-      t: "t", tee: "t", tea: "t",
-      u: "u", you: "u", yoo: "u",
-      v: "v", vee: "v",
-      w: "w", "double u": "w", "double you": "w", doubleu: "w",
-      x: "x", ex: "x",
-      y: "y", why: "y",
-      z: "z", zee: "z", zed: "z"
+      f: "f", eff: "f", ef: "f", yeff: "f",
+      g: "g", gee: "g", ji: "g",
+      h: "h", aitch: "h", etch: "h", hedge: "h", haitch: "h",
+      i: "i", eye: "i", aye: "i", ai: "i",
+      j: "j", jay: "j", jey: "j",
+      k: "k", kay: "k", ke: "k",
+      l: "l", el: "l", ell: "l", yell: "l",
+      m: "m", em: "m", yem: "m", yemm: "m",
+      n: "n", en: "n", yen: "n", yenn: "n",
+      o: "o", oh: "o", owe: "o",
+      p: "p", pee: "p", pi: "p",
+      q: "q", cue: "q", queue: "q", kyu: "q",
+      r: "r", are: "r", ar: "r", aar: "r",
+      s: "s", ess: "s", es: "s", yes: "s", yess: "s",
+      t: "t", tee: "t", tea: "t", ti: "t",
+      u: "u", you: "u", yoo: "u", yu: "u",
+      v: "v", vee: "v", we: "v", wee: "v",
+      w: "w", "double u": "w", "double you": "w", doubleu: "w", dubloo: "w", dablu: "w",
+      x: "x", ex: "x", yex: "x", eks: "x",
+      y: "y", why: "y", wai: "y",
+      z: "z", zee: "z", zed: "z", jed: "z"
     };
 
     let verbalRecognition = null;
     let isVerbalListening = false;
+    let verbalConfirmedLetters = "";
+    let micPermissionPrimed = false;
 
     function parseSpokenToLettersOnly(transcript) {
       let text = String(transcript || "").toLowerCase().trim();
       if (!text) return "";
       text = text.replace(/double\s+(you|u)/g, "doubleu");
+      text = text.replace(/dub\s*(lo|lu|loo)/g, "doubleu");
       const tokens = text.split(/[^a-z]+/).filter(Boolean);
       let letters = "";
       for (const tok of tokens) {
@@ -1350,55 +1324,65 @@
         if (state.answeredCurrent || state.inputStyle !== "verbal" || isVerbalListening) return;
         try {
           const rec = new SpeechRec();
-          rec.lang = "en-US";
+          rec.lang = "en-IN";
           rec.continuous = true;
           rec.interimResults = true;
-          rec.maxAlternatives = 3;
-          let confirmedLetters = "";
+          rec.maxAlternatives = 5;
+
           rec.onstart = () => {
             isVerbalListening = true;
             const inputEl = document.getElementById("spellingInput");
-            confirmedLetters = inputEl ? inputEl.value : "";
-            updateVerbalMicUI(true);
+            verbalConfirmedLetters = inputEl ? inputEl.value : "";
+            updateVerbalMicUI(true, "🎙️ Listening (en-IN) for letters only... say each letter clearly.");
           };
+
           rec.onresult = (event) => {
             if (state.answeredCurrent) return;
             const inputEl = document.getElementById("spellingInput");
-            let finalAdded = "";
-            let interimAdded = "";
-            let rawHeard = "";
+            let sessionFinal = "";
+            let sessionInterim = "";
+            let lastRawHeard = "";
+            let lastWasFinal = false;
+
             for (let i = event.resultIndex; i < event.results.length; i++) {
               const res = event.results[i];
-              const transcript = res[0].transcript;
-              rawHeard = transcript.trim();
-              let parsed = parseSpokenToLettersOnly(transcript);
-              // Check alternative transcripts if the top guess wasn't a letter
-              if (!parsed && res.length > 1) {
-                for (let a = 1; a < res.length; a++) {
-                  parsed = parseSpokenToLettersOnly(res[a].transcript);
-                  if (parsed) break;
+              let parsed = "";
+              lastRawHeard = (res[0]?.transcript || "").trim();
+              lastWasFinal = Boolean(res.isFinal);
+
+              // Check up to 5 alternatives to catch single-letter matches in Indian English
+              for (let a = 0; a < res.length; a++) {
+                const candidate = parseSpokenToLettersOnly(res[a].transcript);
+                if (candidate) {
+                  parsed = candidate;
+                  break;
                 }
               }
+
               if (res.isFinal) {
-                finalAdded += parsed;
+                sessionFinal += parsed;
               } else {
-                interimAdded += parsed;
+                sessionInterim += parsed;
               }
             }
-            if (finalAdded) {
-              confirmedLetters += finalAdded;
+
+            if (sessionFinal) {
+              verbalConfirmedLetters += sessionFinal;
             }
-            if (inputEl && (finalAdded || interimAdded)) {
-              inputEl.value = confirmedLetters + interimAdded;
-              const display = (finalAdded || interimAdded).toUpperCase();
+
+            if (inputEl && (sessionFinal || sessionInterim)) {
+              inputEl.value = verbalConfirmedLetters + sessionInterim;
+              const display = (sessionFinal || sessionInterim).toUpperCase();
               updateVerbalMicUI(true, `🎙️ Heard letters: "${display}" — keep spelling!`);
-            } else if (rawHeard && event.results[event.results.length - 1]?.isFinal) {
-              updateVerbalMicUI(true, `🎙️ Heard "${rawHeard}" (ignored — say one letter at a time like "A", "B", "C")`);
+            } else if (lastRawHeard && lastWasFinal) {
+              updateVerbalMicUI(true, `🎙️ Ignored "${lastRawHeard}" — say one letter at a time (e.g., "A", "B", "Zed").`);
             }
           };
+
           rec.onerror = (e) => {
             if (e.error === "not-allowed" || e.error === "service-not-allowed") {
               isVerbalListening = false;
+              micPermissionPrimed = false;
               updateVerbalMicUI(false, "⚠️ Microphone permission denied. Allow mic access in your browser bar and tap Speak.");
             } else if (e.error === "audio-capture") {
               isVerbalListening = false;
@@ -1407,21 +1391,23 @@
               isVerbalListening = false;
               updateVerbalMicUI(false, "⚠️ Speech recognition needs an internet connection in this browser.");
             } else if (e.error === "no-speech") {
-              updateVerbalMicUI(true, "🎙️ Still listening... say each letter clearly closer to the mic.");
+              updateVerbalMicUI(true, "🎙️ Still listening (en-IN)... say each letter clearly closer to the mic.");
             }
           };
+
           rec.onend = () => {
             if (isVerbalListening && !state.answeredCurrent && state.inputStyle === "verbal") {
               setTimeout(() => {
                 if (isVerbalListening && !state.answeredCurrent && state.inputStyle === "verbal") {
                   try { rec.start(); } catch { isVerbalListening = false; updateVerbalMicUI(false); }
                 }
-              }, 180);
+              }, 220);
             } else {
               isVerbalListening = false;
               updateVerbalMicUI(false);
             }
           };
+
           verbalRecognition = rec;
           rec.start();
         } catch {
@@ -1430,10 +1416,11 @@
         }
       };
 
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      if (!micPermissionPrimed && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         navigator.mediaDevices.getUserMedia({ audio: true })
           .then((stream) => {
             stream.getTracks().forEach((t) => t.stop());
+            micPermissionPrimed = true;
             beginRecognition();
           })
           .catch(() => {
@@ -1442,6 +1429,23 @@
           });
       } else {
         beginRecognition();
+      }
+    }
+
+    function toggleVerbalListening() {
+      if (isVerbalListening) {
+        stopVerbalListening();
+      } else {
+        startVerbalListening();
+      }
+    }
+
+    function clearVerbalSpelling() {
+      const inputEl = document.getElementById("spellingInput");
+      if (inputEl && !inputEl.disabled) {
+        const nextVal = inputEl.value.slice(0, -1);
+        inputEl.value = nextVal;
+        verbalConfirmedLetters = nextVal;
       }
     }
 
@@ -1670,7 +1674,11 @@
       if (hintBtnText) hintBtnText.textContent = showHint ? "Hide Clue" : "Show Clue";
 
       updateHeaderStats();
-      startTimer();
+
+      // Reset timer display to full 15s while waiting for the word to be spoken
+      state.timeLeft = ROUND_DURATION_SECONDS;
+      state.timeExpired = false;
+      updateTimerVisuals();
 
       if (inputEl && !isVerbal) {
         setTimeout(() => inputEl.focus(), 60);
@@ -1679,12 +1687,25 @@
       const autoSpeak = document.getElementById("autoSpeakToggle")?.checked;
       if (autoSpeak && !isMuted) {
         speakCurrentWord(1.0, () => {
-          if (isVerbal && !state.answeredCurrent) {
-            startVerbalListening();
+          if (!state.answeredCurrent) {
+            if (isVerbal) {
+              startVerbalListening();
+            }
+            // Wait 1 second after TTS finishes before starting the 15-second countdown
+            clearTimeout(state.timerDelayId);
+            state.timerDelayId = setTimeout(() => {
+              state.timerDelayId = null;
+              if (!state.answeredCurrent) {
+                startTimer();
+              }
+            }, 1000);
           }
         });
-      } else if (isVerbal) {
-        updateVerbalMicUI(false);
+      } else {
+        startTimer();
+        if (isVerbal) {
+          updateVerbalMicUI(false);
+        }
       }
     }
 
@@ -1700,6 +1721,10 @@
     }
 
     function clearTimer() {
+      if (state.timerDelayId !== null) {
+        clearTimeout(state.timerDelayId);
+        state.timerDelayId = null;
+      }
       if (state.timerId !== null) {
         clearInterval(state.timerId);
         state.timerId = null;
